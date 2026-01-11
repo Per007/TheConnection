@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="nl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="The Connection - Vind de verbanden tussen woorden">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Connection">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="format-detection" content="telephone=no">
+    <title>The Connection - Offline Denkspel</title>
+
+    <!-- iOS Splash Screens -->
+    <link rel="apple-touch-icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Crect width='180' height='180' rx='40' fill='%236366f1'/%3E%3Ctext x='90' y='125' font-size='90' text-anchor='middle'%3E🧩%3C/text%3E%3C/svg%3E">
+
+    <style>
+        /* Mobile-optimized CSS - All Tailwind classes inlined */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            -webkit-text-size-adjust: 100%;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            overscroll-behavior: none;
+        }
+
+        /* Prevent pull-to-refresh */
+        html,
+        body {
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        #app {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Touch optimizations */
+        button,
+        .touch-target {
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        /* Utility classes */
+        .min-h-screen {
+            min-height: 100vh;
+            min-height: 100dvh;
+        }
+
+        .flex {
+            display: flex;
+        }
+
+        .grid {
+            display: grid;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .items-center {
+            align-items: center;
+        }
+
+        .justify-center {
+            justify-content: center;
+        }
+
+        .justify-between {
+            justify-content: space-between;
+        }
+
+        .flex-col {
+            flex-direction: column;
+        }
+
+        .flex-wrap {
+            flex-wrap: wrap;
+        }
+
+        .flex-1 {
+            flex: 1 1 0%;
+        }
+
+        .gap-2 {
+            gap: 0.5rem;
+        }
+
+        .gap-3 {
+            gap: 0.75rem;
+        }
+
+        .gap-4 {
+            gap: 1rem;
+        }
+
+        .gap-6 {
+            gap: 1.5rem;
+        }
+
+        .p-2 {
+            padding: 0.5rem;
+        }
+
+        .p-3 {
+            padding: 0.75rem;
+        }
+
+        .p-4 {
+            padding: 1rem;
+        }
+
+        .p-6 {
+            padding: 1.5rem;
+        }
+
+        .p-8 {
+            padding: 2rem;
+        }
+
+        .px-3 {
+            padding-left: 0.75rem;
+            padding-right: 0.75rem;
+        }
+
+        .px-4 {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .px-6 {
+            padding-left: 1.5rem;
+            padding-right: 1.5rem;
+        }
+
+        .py-2 {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+        }
+
+        .py-3 {
+            padding-top: 0.75rem;
+            padding-bottom: 0.75rem;
+        }
+
+        .py-4 {
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+
+        .m-auto {
+            margin: auto;
+        }
+
+        .mx-auto {
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .mt-1 {
+            margin-top: 0.25rem;
+        }
+
+        .mt-4 {
+            margin-top: 1rem;
+        }
+
+        .mt-6 {
+            margin-top: 1.5rem;
+        }
+
+        .mt-8 {
+            margin-top: 2rem;
+        }
+
+        .mb-2 {
+            margin-bottom: 0.5rem;
+        }
+
+        .mb-3 {
+            margin-bottom: 0.75rem;
+        }
+
+        .mb-4 {
+            margin-bottom: 1rem;
+        }
+
+        .mb-6 {
+            margin-bottom: 1.5rem;
+        }
+
+        .mb-8 {
+            margin-bottom: 2rem;
+        }
+
+        .w-full {
+            width: 100%;
+        }
+
+        .w-5 {
+            width: 1.25rem;
+        }
+
+        .w-20 {
+            width: 5rem;
+        }
+
+        .h-2 {
+            height: 0.5rem;
+        }
+
+        .h-5 {
+            height: 1.25rem;
+        }
+
+        .h-20 {
+            height: 5rem;
+        }
+
+        .max-w-4xl {
+            max-width: 56rem;
+        }
+
+        .max-w-2xl {
+            max-width: 42rem;
+        }
+
+        .max-w-md {
+            max-width: 28rem;
+        }
+
+        .text-xs {
+            font-size: 0.75rem;
+            line-height: 1rem;
+        }
+
+        .text-sm {
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+        }
+
+        .text-lg {
+            font-size: 1.125rem;
+            line-height: 1.75rem;
+        }
+
+        .text-xl {
+            font-size: 1.25rem;
+            line-height: 1.75rem;
+        }
+
+        .text-2xl {
+            font-size: 1.5rem;
+            line-height: 2rem;
+        }
+
+        .text-3xl {
+            font-size: 1.875rem;
+            line-height: 2.25rem;
+        }
+
+        .text-4xl {
+            font-size: 2.25rem;
+            line-height: 2.5rem;
+        }
+
+        .text-5xl {
+            font-size: 3rem;
+            line-height: 1;
+        }
+
+        .font-medium {
+            font-weight: 500;
+        }
+
+        .font-semibold {
+            font-weight: 600;
+        }
+
+        .font-bold {
+            font-weight: 700;
+        }
+
+        .font-light {
+            font-weight: 300;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-white {
+            color: #fff;
+        }
+
+        .text-gray-500 {
+            color: #6b7280;
+        }
+
+        .text-gray-600 {
+            color: #4b5563;
+        }
+
+        .text-gray-700 {
+            color: #374151;
+        }
+
+        .text-gray-800 {
+            color: #1f2937;
+        }
+
+        .text-gray-900 {
+            color: #111827;
+        }
+
+        .text-purple-600 {
+            color: #9333ea;
+        }
+
+        .text-green-600 {
+            color: #16a34a;
+        }
+
+        .text-red-500 {
+            color: #ef4444;
+        }
+
+        .bg-white {
+            background-color: #fff;
+        }
+
+        .bg-gray-100 {
+            background-color: #f3f4f6;
+        }
+
+        .bg-gray-200 {
+            background-color: #e5e7eb;
+        }
+
+        .bg-rose-200 {
+            background-color: #fecdd3;
+        }
+
+        .bg-sky-200 {
+            background-color: #bae6fd;
+        }
+
+        .bg-amber-200 {
+            background-color: #fde68a;
+        }
+
+        .bg-emerald-200 {
+            background-color: #a7f3d0;
+        }
+
+        .bg-violet-200 {
+            background-color: #ddd6fe;
+        }
+
+        .bg-indigo-200 {
+            background-color: #c7d2fe;
+        }
+
+        .bg-purple-200 {
+            background-color: #e9d5ff;
+        }
+
+        .rounded {
+            border-radius: 0.25rem;
+        }
+
+        .rounded-lg {
+            border-radius: 0.5rem;
+        }
+
+        .rounded-xl {
+            border-radius: 0.75rem;
+        }
+
+        .rounded-2xl {
+            border-radius: 1rem;
+        }
+
+        .rounded-3xl {
+            border-radius: 1.5rem;
+        }
+
+        .rounded-full {
+            border-radius: 9999px;
+        }
+
+        .border {
+            border-width: 1px;
+        }
+
+        .border-2 {
+            border-width: 2px;
+        }
+
+        .border-3 {
+            border-width: 3px;
+        }
+
+        .border-gray-200 {
+            border-color: #e5e7eb;
+        }
+
+        .border-gray-300 {
+            border-color: #d1d5db;
+        }
+
+        .border-indigo-200 {
+            border-color: #c7d2fe;
+        }
+
+        .border-violet-200 {
+            border-color: #ddd6fe;
+        }
+
+        .border-violet-400 {
+            border-color: #a78bfa;
+        }
+
+        .border-indigo-400 {
+            border-color: #818cf8;
+        }
+
+        .shadow {
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+        }
+
+        .shadow-lg {
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+
+        .shadow-xl {
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+        }
+
+        .shadow-2xl {
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+        }
+
+        .opacity-90 {
+            opacity: 0.9;
+        }
+
+        .relative {
+            position: relative;
+        }
+
+        .absolute {
+            position: absolute;
+        }
+
+        .fixed {
+            position: fixed;
+        }
+
+        .inset-0 {
+            inset: 0;
+        }
+
+        .top-0 {
+            top: 0;
+        }
+
+        .left-0 {
+            left: 0;
+        }
+
+        .right-0 {
+            right: 0;
+        }
+
+        .z-10 {
+            z-index: 10;
+        }
+
+        .z-50 {
+            z-index: 50;
+        }
+
+        .overflow-hidden {
+            overflow: hidden;
+        }
+
+        .cursor-pointer {
+            cursor: pointer;
+        }
+
+        .transition-all {
+            transition-property: all;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+
+        .duration-200 {
+            transition-duration: 200ms;
+        }
+
+        .duration-300 {
+            transition-duration: 300ms;
+        }
+
+        .transform {
+            transform: translateX(0);
+        }
+
+        .scale-105 {
+            transform: scale(1.05);
+        }
+
+        .grid-cols-2 {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .grid-cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .grid-cols-4 {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .space-y-4>*+* {
+            margin-top: 1rem;
+        }
+
+        .space-y-6>*+* {
+            margin-top: 1.5rem;
+        }
+
+        /* Gradients */
+        .bg-gradient-to-br {
+            background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
+        }
+
+        .from-blue-50 {
+            --tw-gradient-from: #eff6ff;
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, transparent);
+        }
+
+        .via-indigo-50 {
+            --tw-gradient-stops: var(--tw-gradient-from), #eef2ff, var(--tw-gradient-to, transparent);
+        }
+
+        .to-purple-50 {
+            --tw-gradient-to: #faf5ff;
+        }
+
+        .from-violet-50 {
+            --tw-gradient-from: #f5f3ff;
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, transparent);
+        }
+
+        .via-purple-50 {
+            --tw-gradient-stops: var(--tw-gradient-from), #faf5ff, var(--tw-gradient-to, transparent);
+        }
+
+        .to-fuchsia-50 {
+            --tw-gradient-to: #fdf4ff;
+        }
+
+        .from-green-50 {
+            --tw-gradient-from: #f0fdf4;
+            --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, transparent);
+        }
+
+        .via-emerald-50 {
+            --tw-gradient-stops: var(--tw-gradient-from), #ecfdf5, var(--tw-gradient-to, transparent);
+        }
+
+        .to-teal-50 {
+            --tw-gradient-to: #f0fdfa;
+        }
+
+        /* Animations */
+        @keyframes blob {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            25% {
+                transform: translate(20px, -30px) scale(1.1);
+            }
+
+            50% {
+                transform: translate(-20px, 20px) scale(0.9);
+            }
+
+            75% {
+                transform: translate(30px, 10px) scale(1.05);
+            }
+        }
+
+        .animate-blob {
+            animation: blob 15s infinite;
+        }
+
+        .animation-delay-2000 {
+            animation-delay: 2s;
+        }
+
+        .animation-delay-4000 {
+            animation-delay: 4s;
+        }
+
+        @keyframes pulse {
+            50% {
+                opacity: .5;
+            }
+        }
+
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(-25%);
+                animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+            }
+
+            50% {
+                transform: translateY(0);
+                animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+            }
+        }
+
+        .animate-bounce {
+            animation: bounce 1s infinite;
+        }
+
+        /* Background blobs */
+        .blob {
+            position: absolute;
+            border-radius: 9999px;
+            mix-blend-mode: multiply;
+            filter: blur(64px);
+            opacity: 0.4;
+        }
+
+        .blob-blue {
+            background-color: #93c5fd;
+        }
+
+        .blob-indigo {
+            background-color: #a5b4fc;
+        }
+
+        .blob-purple {
+            background-color: #c4b5fd;
+        }
+
+        .blob-green {
+            background-color: #86efac;
+        }
+
+        .blob-teal {
+            background-color: #5eead4;
+        }
+
+        .blob-violet {
+            background-color: #c4b5fd;
+        }
+
+        .blob-fuchsia {
+            background-color: #f0abfc;
+        }
+
+        /* Word cards */
+        .word-card {
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            font-weight: 500;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fff;
+            border: 2px solid #e5e7eb;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            word-break: break-word;
+        }
+
+        .word-card:active {
+            transform: scale(0.95);
+        }
+
+        .word-card.selected {
+            border-color: #818cf8;
+            background: #eef2ff;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        .word-card.solved {
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        /* Install banner */
+        .install-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 16px;
+            z-index: 9999;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: none;
+            padding-top: env(safe-area-inset-top, 12px);
+        }
+
+        .install-banner.show {
+            display: block;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+            }
+
+            to {
+                transform: translateY(0);
+            }
+        }
+
+        /* Safe areas for notched phones */
+        .safe-area-top {
+            padding-top: env(safe-area-inset-top);
+        }
+
+        .safe-area-bottom {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* Button styles */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+            min-height: 48px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        /* Mode cards */
+        .mode-card {
+            padding: 1.25rem;
+            border-radius: 1rem;
+            border: 2px solid #e5e7eb;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .mode-card:active {
+            transform: scale(0.98);
+        }
+
+        .mode-card:hover {
+            border-color: #c7d2fe;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="installBanner" class="install-banner">
+        <div class="flex items-center justify-between max-w-4xl mx-auto">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">📱</span>
+                <div>
+                    <div class="font-semibold">Installeer The Connection</div>
+                    <div class="text-xs opacity-90">Speel offline als echte app!</div>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button id="installBtn"
+                    class="px-4 py-2 bg-white text-purple-600 rounded-lg font-semibold text-sm">Installeren</button>
+                <button id="closeBanner" class="px-3 py-2 text-white rounded-lg">✕</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app"></div>
+
+    <script>
+        // PWA Manifest (inline)
+        const manifestData = {
+            name: "The Connection",
+            short_name: "Connection",
+            description: "Vind verbanden tussen woorden - Offline denkspel",
+            start_url: window.location.href.split('?')[0],
+            scope: window.location.origin,
+            display: "standalone",
+            orientation: "portrait",
+            background_color: "#ffffff",
+            theme_color: "#6366f1",
+            categories: ["games", "puzzle"],
+            icons: [
+                { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Crect width='512' height='512' rx='110' fill='%236366f1'/%3E%3Ctext x='256' y='360' font-size='280' text-anchor='middle'%3E🧩%3C/text%3E%3C/svg%3E", sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" },
+                { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Crect width='192' height='192' rx='42' fill='%236366f1'/%3E%3Ctext x='96' y='135' font-size='105' text-anchor='middle'%3E🧩%3C/text%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml", purpose: "any" }
+            ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: 'application/json' });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = manifestURL;
+        document.head.appendChild(manifestLink);
+
+        // Service Worker for offline
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+        const CACHE = 'connection-v2.0';
+        self.addEventListener('install', e => {
+          e.waitUntil(caches.open(CACHE).then(cache => cache.addAll(['./'])));
+          self.skipWaiting();
+        });
+        self.addEventListener('fetch', e => {
+          e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./'))));
+        });
+        self.addEventListener('activate', e => { e.waitUntil(clients.claim()); });
+      `;
+            const swBlob = new Blob([swCode], { type: 'application/javascript' });
+            navigator.serviceWorker.register(URL.createObjectURL(swBlob)).then(() => console.log('✅ Offline ready!'));
+        }
+
+        // Install prompt
+        let installPrompt;
+        const banner = document.getElementById('installBanner');
+        const installBtn = document.getElementById('installBtn');
+        const closeBtn = document.getElementById('closeBanner');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            installPrompt = e;
+            if (!localStorage.getItem('installDismissed')) {
+                setTimeout(() => banner.classList.add('show'), 2000);
+            }
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (installPrompt) {
+                installPrompt.prompt();
+                const result = await installPrompt.userChoice;
+                banner.classList.remove('show');
+                installPrompt = null;
+            } else {
+                alert('📱 Installeer deze app:\n\niOS: Tik op Deel-knop ⎙ en kies "Zet op beginscherm"\n\nAndroid: Tik op menu ⋮ en kies "Installeren"');
+            }
+        });
+
+        closeBtn.addEventListener('click', () => {
+            banner.classList.remove('show');
+            localStorage.setItem('installDismissed', Date.now());
+        });
+
+        window.addEventListener('appinstalled', () => banner.classList.remove('show'));
+    </script>
+
+    <!-- Game Logic - Part 1 will be continued in next script block -->
+    <script>
+        // Word Bank
+        const WORD_BANK = {
+            makkelijk: [
+                { name: "Fruit", words: ["Appel", "Peer", "Banaan", "Druif", "Sinaasappel", "Citroen", "Kers", "Pruim", "Aardbei", "Framboos", "Ananas", "Mango", "Kiwi", "Meloen"] },
+                { name: "Kleuren", words: ["Rood", "Blauw", "Groen", "Geel", "Paars", "Oranje", "Roze", "Bruin", "Zwart", "Wit", "Grijs", "Beige"] },
+                { name: "Dieren", words: ["Hond", "Kat", "Paard", "Koe", "Varken", "Schaap", "Konijn", "Eend", "Kip", "Vogel", "Vis"] },
+                { name: "Bloemen", words: ["Roos", "Tulp", "Lelie", "Narcis", "Zonnebloem", "Dahlia", "Orchidee", "Pioen", "Iris", "Viooltje"] },
+                { name: "Meubels", words: ["Tafel", "Stoel", "Bank", "Kast", "Bed", "Lamp", "Bureau", "Ladekast", "Boekenkast", "Kruk"] }
+            ],
+            normaal: [
+                { name: "Muziekinstrumenten", words: ["Piano", "Gitaar", "Viool", "Drum", "Fluit", "Trompet", "Harp", "Saxofoon", "Cello", "Klarinet"] },
+                { name: "Gebouwen", words: ["Huis", "Flat", "Kasteel", "Toren", "Kerk", "Paleis", "Villa", "Boerderij", "Fabriek", "Kantoor"] },
+                { name: "Vormen", words: ["Cirkel", "Vierkant", "Driehoek", "Ster", "Ovaal", "Rechthoek", "Kubus", "Cilinder", "Piramide", "Bol"] },
+                { name: "Weer", words: ["Regen", "Sneeuw", "Wind", "Hagel", "Mist", "Bliksem", "Donder", "Vorst", "IJzel", "Storm"] },
+                { name: "Voertuigen", words: ["Auto", "Trein", "Fiets", "Boot", "Vliegtuig", "Bus", "Motor", "Tram", "Schip", "Helikopter"] }
+            ],
+            uitdagend: [
+                { name: "Kunnen rollen", words: ["Bal", "Wiel", "Steen", "Munt", "Knikker", "Ton", "Ballon", "Ei", "Fles", "Blik"] },
+                { name: "Hebben vleugels", words: ["Vogel", "Vlinder", "Mug", "Bij", "Vlieg", "Libel", "Mot", "Wesp", "Kever", "Sprinkhaan"] },
+                { name: "Zijn rond", words: ["Bal", "Cirkel", "Munt", "Wiel", "Ring", "Hoepel", "Planeet", "Bol", "Kogel", "Knikker"] },
+                { name: "Maken geluid", words: ["Bel", "Fluit", "Trom", "Radio", "Sirene", "Telefoon", "Klok", "Vogel", "Motor", "Wind"] },
+                { name: "Zijn elektrisch", words: ["Lamp", "Radio", "Computer", "Telefoon", "Koelkast", "Wasmachine", "Stofzuiger", "Droger", "Oven", "Magnetron"] }
+            ]
+        };
+
+        const DISTRACTORS = {
+            makkelijk: ["Zon", "Maan", "Ster", "Water", "Vuur", "Berg", "Zee", "Lucht"],
+            normaal: ["Tijd", "Ruimte", "Energie", "Kracht", "Licht", "Schaduw", "Echo", "Wind"],
+            uitdagend: ["Beweging", "Stilstand", "Begin", "Einde", "Cirkel", "Lijn", "Punt", "Vlak"]
+        };
+
+        const COLORS = ["bg-rose-200", "bg-sky-200", "bg-amber-200", "bg-emerald-200"];
+        const COLOR_MAP = {
+            "bg-rose-200": "#fecdd3",
+            "bg-sky-200": "#bae6fd",
+            "bg-amber-200": "#fde68a",
+            "bg-emerald-200": "#a7f3d0"
+        };
+
+        // Game State
+        let state = {
+            screen: 'menu',
+            difficulty: null,
+            puzzle: null,
+            words: [],
+            selected: [],
+            solved: [],
+            hintsUsed: 0,
+            lives: 5,
+            survivalScore: 0,
+            highScore: parseInt(localStorage.getItem('highScore')) || 0,
+            gameOver: false,
+            showSuccess: false,
+            multiplayerMode: null,
+            hotSeatPlayers: [],
+            currentPlayer: 0,
+            hotSeatSettings: { numberOfPlayers: 2, difficulty: 'normaal', winningScore: 10 }
+        };
+
+        // Utility functions
+        function getRandomItems(arr, count) {
+            const shuffled = [...arr].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, Math.min(count, arr.length));
+        }
+
+        function generatePuzzle(level) {
+            const categories = WORD_BANK[level] || WORD_BANK.normaal;
+            const selectedCategories = getRandomItems(categories, 4);
+            const usedWords = new Set();
+
+            const groups = selectedCategories.map((category, index) => {
+                const selectedWords = getRandomItems(category.words, 4);
+                selectedWords.forEach(w => usedWords.add(w));
+                return { name: category.name, words: selectedWords, color: COLORS[index % COLORS.length] };
+            });
+
+            const allDistractors = [...(DISTRACTORS[level] || DISTRACTORS.normaal)];
+            categories.forEach(cat => {
+                if (!selectedCategories.includes(cat)) {
+                    allDistractors.push(...cat.words.slice(0, 3));
+                }
+            });
+
+            const distractors = getRandomItems(allDistractors.filter(w => !usedWords.has(w)), 8);
+            return { groups, distractors };
+        }
+
+        function startNewPuzzle(level) {
+            const puzzle = generatePuzzle(level);
+            state.puzzle = puzzle;
+
+            const allWords = [];
+            puzzle.groups.forEach(group => {
+                group.words.forEach(word => {
+                    allWords.push({ word, group: group.name, color: group.color, index: allWords.length });
+                });
+            });
+            puzzle.distractors.forEach(word => {
+                allWords.push({ word, group: null, color: null, index: allWords.length });
+            });
+
+            // Shuffle
+            for (let i = allWords.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allWords[i], allWords[j]] = [allWords[j], allWords[i]];
+            }
+
+            state.words = allWords;
+            state.selected = [];
+            state.solved = [];
+            state.hintsUsed = 0;
+            state.showSuccess = false;
+            state.gameOver = false;
+            state.screen = 'game';
+            render();
+        }
+
+        function toggleWord(wordObj) {
+            if (state.solved.includes(wordObj.group) && wordObj.group !== null) return;
+
+            const idx = state.selected.findIndex(w => w.word === wordObj.word && w.index === wordObj.index);
+            if (idx >= 0) {
+                state.selected.splice(idx, 1);
+            } else if (state.selected.length < 4) {
+                state.selected.push(wordObj);
+                if (state.selected.length === 4) {
+                    setTimeout(checkSelection, 100);
+                }
+            }
+            render();
+        }
+
+        function checkSelection() {
+            if (state.selected.length !== 4) return;
+
+            const groups = state.selected.map(w => w.group);
+            const firstGroup = groups[0];
+
+            if (firstGroup && groups.every(g => g === firstGroup)) {
+                // Correct!
+                state.solved.push(firstGroup);
+                state.selected = [];
+
+                if (state.difficulty === 'survival') {
+                    state.survivalScore++;
+                    state.lives = Math.min(state.lives + 1, 5);
+                }
+
+                if (state.multiplayerMode === 'hotseat') {
+                    state.hotSeatPlayers[state.currentPlayer].score++;
+                    if (state.hotSeatPlayers[state.currentPlayer].score >= state.hotSeatSettings.winningScore) {
+                        state.showSuccess = true;
+                        render();
+                        return;
+                    }
+                    if (state.solved.length === 4) {
+                        setTimeout(() => {
+                            state.currentPlayer = (state.currentPlayer + 1) % state.hotSeatPlayers.length;
+                            startNewPuzzle(state.hotSeatSettings.difficulty);
+                        }, 1500);
+                    } else {
+                        setTimeout(() => {
+                            state.currentPlayer = (state.currentPlayer + 1) % state.hotSeatPlayers.length;
+                            render();
+                        }, 1000);
+                    }
+                    render();
+                    return;
+                }
+
+                if (state.solved.length === 4) {
+                    state.showSuccess = true;
+                    if (state.difficulty === 'survival') {
+                        setTimeout(() => startNewPuzzle('normaal'), 2000);
+                    }
+                }
+
+                // Haptic feedback
+                if (navigator.vibrate) navigator.vibrate(50);
+
+            } else {
+                // Wrong
+                if (state.difficulty === 'survival') {
+                    state.lives--;
+                    if (state.lives <= 0) {
+                        if (state.survivalScore > state.highScore) {
+                            state.highScore = state.survivalScore;
+                            localStorage.setItem('highScore', state.survivalScore);
+                        }
+                        state.gameOver = true;
+                    }
+                }
+
+                if (state.multiplayerMode === 'hotseat') {
+                    setTimeout(() => {
+                        state.selected = [];
+                        state.currentPlayer = (state.currentPlayer + 1) % state.hotSeatPlayers.length;
+                        render();
+                    }, 800);
+                    render();
+                    return;
+                }
+
+                // Haptic feedback for wrong
+                if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
+
+                setTimeout(() => { state.selected = []; render(); }, 600);
+            }
+            render();
+        }
+
+        function useHint() {
+            if (state.hintsUsed >= 2 || !state.puzzle || state.difficulty === 'survival') return;
+
+            const unsolvedGroups = state.puzzle.groups.filter(g => !state.solved.includes(g.name));
+            if (unsolvedGroups.length === 0) return;
+
+            const randomGroup = unsolvedGroups[Math.floor(Math.random() * unsolvedGroups.length)];
+            const hintWord = state.words.find(w => w.group === randomGroup.name && !state.selected.find(s => s.word === w.word));
+
+            if (hintWord) {
+                state.selected = [hintWord];
+                state.hintsUsed++;
+                render();
+            }
+        }
+
+        function goToMenu() {
+            state.screen = 'menu';
+            state.difficulty = null;
+            state.multiplayerMode = null;
+            state.showSuccess = false;
+            state.gameOver = false;
+            render();
+        }
+
+        function selectDifficulty(level) {
+            state.difficulty = level;
+            state.multiplayerMode = null;
+
+            if (level === 'hotseat') {
+                state.screen = 'hotseat-settings';
+                render();
+            } else if (level === 'survival') {
+                state.lives = 5;
+                state.survivalScore = 0;
+                startNewPuzzle('normaal');
+            } else {
+                startNewPuzzle(level);
+            }
+        }
+
+        function startHotSeat() {
+            state.multiplayerMode = 'hotseat';
+            state.hotSeatPlayers = [];
+            for (let i = 0; i < state.hotSeatSettings.numberOfPlayers; i++) {
+                state.hotSeatPlayers.push({ name: `Speler ${i + 1}`, score: 0 });
+            }
+            state.currentPlayer = 0;
+            startNewPuzzle(state.hotSeatSettings.difficulty);
+        }
+    </script>
+
+    <!-- Render Functions -->
+    <script>
+        function render() {
+            const app = document.getElementById('app');
+
+            if (state.screen === 'menu') {
+                app.innerHTML = renderMenu();
+            } else if (state.screen === 'hotseat-settings') {
+                app.innerHTML = renderHotSeatSettings();
+            } else if (state.screen === 'game') {
+                app.innerHTML = renderGame();
+            }
+
+            attachEventListeners();
+        }
+
+        function renderMenu() {
+            return `
+        <div class="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center p-4 relative overflow-hidden">
+          <div class="blob blob-blue animate-blob" style="width:400px;height:400px;top:80px;left:40px;"></div>
+          <div class="blob blob-indigo animate-blob animation-delay-2000" style="width:500px;height:500px;top:160px;right:80px;"></div>
+          <div class="blob blob-purple animate-blob animation-delay-4000" style="width:400px;height:400px;bottom:-80px;left:33%;"></div>
+          
+          <div class="relative z-10 w-full max-w-md">
+            <div class="text-center mb-8">
+              <div class="text-5xl mb-4">🧩</div>
+              <h1 class="text-3xl font-bold text-gray-900 mb-2">The Connection</h1>
+              <p class="text-gray-600">Vind de verbanden tussen woorden</p>
+            </div>
+            
+            <div class="bg-white rounded-3xl shadow-2xl p-6 border-2 border-indigo-200">
+              <h2 class="text-xl font-semibold text-center mb-4 text-gray-800">Kies een modus</h2>
+              
+              <div class="space-y-4">
+                <div class="mode-card" data-level="makkelijk">
+                  <div class="text-2xl mb-2">🌱</div>
+                  <div class="font-semibold">Makkelijk</div>
+                  <div class="text-sm text-gray-500">Duidelijke categorieën</div>
+                </div>
+                
+                <div class="mode-card" data-level="normaal">
+                  <div class="text-2xl mb-2">🎯</div>
+                  <div class="font-semibold">Normaal</div>
+                  <div class="text-sm text-gray-500">Uitdagender thema's</div>
+                </div>
+                
+                <div class="mode-card" data-level="uitdagend">
+                  <div class="text-2xl mb-2">🧠</div>
+                  <div class="font-semibold">Uitdagend</div>
+                  <div class="text-sm text-gray-500">Abstracte verbanden</div>
+                </div>
+                
+                <div class="mode-card" data-level="survival">
+                  <div class="text-2xl mb-2">💀</div>
+                  <div class="font-semibold">Survival</div>
+                  <div class="text-sm text-gray-500">Highscore: ${state.highScore}</div>
+                </div>
+                
+                <div class="mode-card" data-level="hotseat">
+                  <div class="text-2xl mb-2">👥</div>
+                  <div class="font-semibold">Hot Seat</div>
+                  <div class="text-sm text-gray-500">Speel met vrienden</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+        }
+
+        function renderHotSeatSettings() {
+            return `
+        <div class="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-fuchsia-50 flex items-center justify-center p-4 relative overflow-hidden">
+          <div class="blob blob-violet animate-blob" style="width:500px;height:500px;top:80px;left:80px;"></div>
+          <div class="blob blob-fuchsia animate-blob animation-delay-2000" style="width:600px;height:600px;top:160px;right:64px;"></div>
+          
+          <div class="relative z-10 w-full max-w-md">
+            <div class="bg-white rounded-3xl shadow-2xl p-6 border-2 border-violet-200">
+              <h2 class="text-2xl font-semibold text-center mb-6 text-gray-900">🔄 Hot Seat</h2>
+              
+              <div class="space-y-6">
+                <div>
+                  <label class="text-sm font-medium text-gray-700 mb-3 block">Aantal spelers</label>
+                  <div class="grid grid-cols-2 gap-3">
+                    <button class="py-3 px-4 rounded-xl font-medium transition-all ${state.hotSeatSettings.numberOfPlayers === 2 ? 'bg-violet-200 border-2 border-violet-400' : 'bg-white border-2 border-gray-200'}" data-players="2">2 Spelers</button>
+                    <button class="py-3 px-4 rounded-xl font-medium transition-all ${state.hotSeatSettings.numberOfPlayers === 3 ? 'bg-violet-200 border-2 border-violet-400' : 'bg-white border-2 border-gray-200'}" data-players="3">3 Spelers</button>
+                  </div>
+                </div>
+                
+                <div>
+                  <label class="text-sm font-medium text-gray-700 mb-3 block">Moeilijkheidsgraad</label>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button class="py-2 px-3 rounded-xl text-sm font-medium transition-all ${state.hotSeatSettings.difficulty === 'makkelijk' ? 'bg-sky-200 border-2 border-sky-400' : 'bg-white border-2 border-gray-200'}" data-diff="makkelijk">Makkelijk</button>
+                    <button class="py-2 px-3 rounded-xl text-sm font-medium transition-all ${state.hotSeatSettings.difficulty === 'normaal' ? 'bg-indigo-200 border-2 border-indigo-400' : 'bg-white border-2 border-gray-200'}" data-diff="normaal">Normaal</button>
+                    <button class="py-2 px-3 rounded-xl text-sm font-medium transition-all ${state.hotSeatSettings.difficulty === 'uitdagend' ? 'bg-purple-200 border-2 border-violet-400' : 'bg-white border-2 border-gray-200'}" data-diff="uitdagend">Uitdagend</button>
+                  </div>
+                </div>
+                
+                <div>
+                  <label class="text-sm font-medium text-gray-700 mb-2 block">Winnende score: ${state.hotSeatSettings.winningScore} punten</label>
+                  <input type="range" min="5" max="30" value="${state.hotSeatSettings.winningScore}" id="scoreSlider" class="w-full h-2 rounded-lg cursor-pointer" style="accent-color:#8b5cf6;">
+                </div>
+              </div>
+              
+              <div class="flex gap-4 mt-8">
+                <button class="flex-1 btn btn-secondary" id="backBtn">Terug</button>
+                <button class="flex-1 btn btn-primary" id="startHotSeat">Start!</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+        }
+
+        function renderGame() {
+            const bgClass = state.difficulty === 'survival'
+                ? 'from-green-50 via-emerald-50 to-teal-50'
+                : state.multiplayerMode === 'hotseat'
+                    ? 'from-violet-50 via-purple-50 to-fuchsia-50'
+                    : 'from-blue-50 via-indigo-50 to-purple-50';
+
+            let content = '';
+
+            // Game Over
+            if (state.gameOver) {
+                content = `
+          <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-3xl p-8 text-center max-w-sm w-full">
+              <div class="text-5xl mb-4">💀</div>
+              <h2 class="text-2xl font-bold text-gray-900 mb-2">Game Over!</h2>
+              <p class="text-gray-600 mb-2">Score: ${state.survivalScore}</p>
+              ${state.survivalScore >= state.highScore ? '<p class="text-green-600 font-semibold mb-4">🎉 Nieuwe highscore!</p>' : ''}
+              <button class="btn btn-primary w-full" id="menuBtn">Terug naar menu</button>
+            </div>
+          </div>
+        `;
+            }
+
+            // Success
+            if (state.showSuccess && !state.gameOver) {
+                const winnerText = state.multiplayerMode === 'hotseat'
+                    ? `${state.hotSeatPlayers[state.currentPlayer].name} wint!`
+                    : 'Gefeliciteerd!';
+                content = `
+          <div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div class="bg-white rounded-3xl p-8 text-center max-w-sm w-full">
+              <div class="text-5xl mb-4">🎉</div>
+              <h2 class="text-2xl font-bold text-gray-900 mb-4">${winnerText}</h2>
+              <div class="flex gap-3">
+                <button class="flex-1 btn btn-secondary" id="menuBtn">Menu</button>
+                <button class="flex-1 btn btn-primary" id="newGameBtn">Opnieuw</button>
+              </div>
+            </div>
+          </div>
+        `;
+            }
+
+            // Lives display for survival
+            let livesHtml = '';
+            if (state.difficulty === 'survival') {
+                livesHtml = `
+          <div class="flex items-center gap-2 mb-4">
+            <span class="text-sm font-medium">Levens:</span>
+            ${Array(5).fill(0).map((_, i) => `<span class="${i < state.lives ? '' : 'opacity-30'}">${i < state.lives ? '❤️' : '🖤'}</span>`).join('')}
+            <span class="ml-4 text-sm font-medium">Score: ${state.survivalScore}</span>
+          </div>
+        `;
+            }
+
+            // Hot seat player indicator
+            let playerHtml = '';
+            if (state.multiplayerMode === 'hotseat') {
+                playerHtml = `
+          <div class="flex items-center justify-center gap-4 mb-4 flex-wrap">
+            ${state.hotSeatPlayers.map((p, i) => `
+              <div class="px-4 py-2 rounded-xl ${i === state.currentPlayer ? 'bg-violet-200 border-2 border-violet-400' : 'bg-white border-2 border-gray-200'}">
+                <span class="font-medium">${p.name}</span>
+                <span class="ml-2 text-sm text-gray-600">${p.score} pts</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+            }
+
+            // Solved groups
+            let solvedHtml = '';
+            if (state.solved.length > 0) {
+                solvedHtml = state.puzzle.groups
+                    .filter(g => state.solved.includes(g.name))
+                    .map(g => `
+            <div class="p-3 rounded-xl mb-3 text-center" style="background-color:${COLOR_MAP[g.color]}">
+              <div class="font-semibold text-gray-800">${g.name}</div>
+              <div class="text-sm text-gray-600">${g.words.join(' • ')}</div>
+            </div>
+          `).join('');
+            }
+
+            // Word grid
+            const unsolvedWords = state.words.filter(w => !state.solved.includes(w.group) || w.group === null);
+            const wordGrid = unsolvedWords.map(w => {
+                const isSelected = state.selected.some(s => s.word === w.word && s.index === w.index);
+                return `<div class="word-card ${isSelected ? 'selected' : ''}" data-word="${w.word}" data-index="${w.index}">${w.word}</div>`;
+            }).join('');
+
+            return `
+        <div class="min-h-screen bg-gradient-to-br ${bgClass} p-4 safe-area-top safe-area-bottom relative overflow-hidden">
+          ${state.difficulty === 'survival' ? `
+            <div class="blob blob-green animate-blob" style="width:550px;height:550px;top:80px;left:64px;"></div>
+            <div class="blob blob-teal animate-blob animation-delay-2000" style="width:600px;height:600px;top:192px;right:80px;"></div>
+          ` : state.multiplayerMode === 'hotseat' ? `
+            <div class="blob blob-violet animate-blob" style="width:500px;height:500px;top:80px;left:80px;"></div>
+            <div class="blob blob-fuchsia animate-blob animation-delay-2000" style="width:600px;height:600px;top:160px;right:64px;"></div>
+          ` : `
+            <div class="blob blob-blue animate-blob" style="width:400px;height:400px;top:80px;left:40px;"></div>
+            <div class="blob blob-indigo animate-blob animation-delay-2000" style="width:500px;height:500px;top:160px;right:80px;"></div>
+          `}
+          
+          <div class="relative z-10 max-w-md mx-auto">
+            <!-- Header -->
+            <div class="flex items-center justify-between mb-4">
+              <button class="p-2 rounded-xl bg-white/80 border border-gray-200" id="menuBtn">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              <h1 class="text-xl font-bold text-gray-900">The Connection</h1>
+              <div class="w-9"></div>
+            </div>
+            
+            ${livesHtml}
+            ${playerHtml}
+            ${solvedHtml}
+            
+            <!-- Word Grid -->
+            <div class="grid grid-cols-4 gap-2 mb-4" id="wordGrid">
+              ${wordGrid}
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="flex gap-3">
+              <button class="flex-1 btn btn-secondary flex items-center justify-center gap-2" id="shuffleBtn">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Shuffle
+              </button>
+              ${state.difficulty !== 'survival' ? `
+                <button class="flex-1 btn btn-secondary flex items-center justify-center gap-2 ${state.hintsUsed >= 2 ? 'opacity-50' : ''}" id="hintBtn" ${state.hintsUsed >= 2 ? 'disabled' : ''}>
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                  Hint (${2 - state.hintsUsed})
+                </button>
+              ` : ''}
+            </div>
+            
+            <p class="text-center text-sm text-gray-500 mt-4">Selecteer 4 woorden die bij elkaar horen</p>
+          </div>
+        </div>
+        ${content}
+      `;
+        }
+
+        function attachEventListeners() {
+            // Menu mode cards
+            document.querySelectorAll('.mode-card[data-level]').forEach(card => {
+                card.onclick = () => selectDifficulty(card.dataset.level);
+            });
+
+            // Hot seat settings
+            document.querySelectorAll('[data-players]').forEach(btn => {
+                btn.onclick = () => { state.hotSeatSettings.numberOfPlayers = parseInt(btn.dataset.players); render(); };
+            });
+            document.querySelectorAll('[data-diff]').forEach(btn => {
+                btn.onclick = () => { state.hotSeatSettings.difficulty = btn.dataset.diff; render(); };
+            });
+            const slider = document.getElementById('scoreSlider');
+            if (slider) slider.oninput = (e) => { state.hotSeatSettings.winningScore = parseInt(e.target.value); render(); };
+
+            const backBtn = document.getElementById('backBtn');
+            if (backBtn) backBtn.onclick = goToMenu;
+
+            const startHotSeatBtn = document.getElementById('startHotSeat');
+            if (startHotSeatBtn) startHotSeatBtn.onclick = startHotSeat;
+
+            // Game buttons
+            const menuBtn = document.getElementById('menuBtn');
+            if (menuBtn) menuBtn.onclick = goToMenu;
+
+            const newGameBtn = document.getElementById('newGameBtn');
+            if (newGameBtn) newGameBtn.onclick = () => {
+                if (state.multiplayerMode === 'hotseat') {
+                    state.hotSeatPlayers.forEach(p => p.score = 0);
+                    state.currentPlayer = 0;
+                    startNewPuzzle(state.hotSeatSettings.difficulty);
+                } else if (state.difficulty === 'survival') {
+                    state.lives = 5;
+                    state.survivalScore = 0;
+                    startNewPuzzle('normaal');
+                } else {
+                    startNewPuzzle(state.difficulty);
+                }
+            };
+
+            const shuffleBtn = document.getElementById('shuffleBtn');
+            if (shuffleBtn) shuffleBtn.onclick = () => {
+                for (let i = state.words.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [state.words[i], state.words[j]] = [state.words[j], state.words[i]];
+                }
+                render();
+            };
+
+            const hintBtn = document.getElementById('hintBtn');
+            if (hintBtn) hintBtn.onclick = useHint;
+
+            // Word cards
+            document.querySelectorAll('.word-card').forEach(card => {
+                card.onclick = () => {
+                    const wordObj = state.words.find(w => w.word === card.dataset.word && w.index === parseInt(card.dataset.index));
+                    if (wordObj) toggleWord(wordObj);
+                };
+            });
+        }
+
+        // Initial render
+        render();
+    </script>
+</body>
+
+</html>

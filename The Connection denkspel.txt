@@ -1,0 +1,1759 @@
+import React, { useState, useEffect } from 'react';
+import { Lightbulb, RotateCcw, Check } from 'lucide-react';
+
+<style>{`
+  @keyframes blob {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    25% { transform: translate(20px, -30px) scale(1.1); }
+    50% { transform: translate(-20px, 20px) scale(0.9); }
+    75% { transform: translate(30px, 10px) scale(1.05); }
+  }
+  
+  .animate-blob {
+    animation: blob 15s infinite;
+  }
+  
+  .animation-delay-2000 {
+    animation-delay: 2s;
+  }
+  
+  .animation-delay-4000 {
+    animation-delay: 4s;
+  }
+  
+  .animation-delay-6000 {
+    animation-delay: 6s;
+  }
+`}</style>
+
+// Enorm uitgebreide woordenbank
+const WORD_BANK = {
+  dubbelzinnig: [
+    // Woorden die in MEERDERE categorieën passen - dit maakt het MEGA lastig!
+    { name: "Kunnen vliegen", words: ["Vlieger", "Draak", "Raket", "Pijl", "Papier", "Ballon", "Vogel", "Vlinder", "Helikopter", "Vliegtuig", "Havik", "Arend", "Gier", "Wesp", "Libel", "Vleermuis", "Meeuw", "Albatros", "Kolibrie", "Papegaai"] },
+    { name: "Hebben een staart", words: ["Draak", "Vlieger", "Komeet", "Pijl", "Muis", "Vogel", "Vliegtuig", "Kat", "Hond", "Rat", "Zebra", "Leeuw", "Tijger", "Koe", "Paard", "Ezel", "Kangoeroe", "Aap", "Vos", "Wolf"] },
+    { name: "Zijn van papier", words: ["Boek", "Krant", "Brief", "Origami", "Papier", "Vlieger", "Envelop", "Poster", "Ticket", "Notitie", "Kaart", "Kalender", "Diploma", "Paspoort", "Bankbiljet", "Cheque", "Menu", "Folder", "Stripboek", "Schrift"] },
+    { name: "Kunnen ontploffen", words: ["Ballon", "Bom", "Raket", "Vuurwerk", "Granaat", "Zeepbel", "Vulkaan", "Ster", "Kernreactor", "Gasfles", "Mijn", "Torpedo", "Popcorn", "Band", "Champagne", "Airbag", "Geiser", "Супернова", "Dynamiet", "Petard"] },
+    { name: "Zijn geel of oranje", words: ["Zon", "Maan", "Ster", "Banaan", "Sinaasappel", "Mandarijn", "Citroen", "Kaas", "Boter", "Goud", "Kanarie", "Tijger", "Leeuw", "Narcis", "Zonnebloem", "Pompoen", "Wortel", "Ananas", "Mango", "Papaja"] },
+    { name: "Kunnen branden", words: ["Hout", "Papier", "Kaars", "Lucifer", "Krant", "Boek", "Brief", "Poster", "Ticket", "Notitie", "Textiel", "Plastic", "Benzine", "Alcohol", "Stro", "Hooi", "Kurk", "Rubber", "Karton", "Vilt"] },
+    { name: "Zitten in de keuken", words: ["Mes", "Vork", "Lepel", "Bord", "Kom", "Glas", "Kan", "Pan", "Oven", "Koelkast", "Blender", "Mixer", "Waterkoker", "Magnetron", "Zeef", "Rasp", "Schaal", "Theepot", "Koffiepot", "Ketel"] },
+    { name: "Zijn rond", words: ["Bal", "Munt", "Knoop", "Wiel", "Ring", "Hoepel", "Ballon", "Zeepbel", "Bord", "Kom", "Zon", "Maan", "Planeet", "Appel", "Sinaasappel", "Knikker", "Kogel", "Parel", "Kraal", "Pizza"] },
+    { name: "Kunnen smelten", words: ["IJs", "Sneeuw", "Boter", "Chocola", "Kaas", "Kaars", "Was", "Suiker", "Honing", "Vet", "Metaal", "Goud", "Zilver", "Koper", "IJzer", "Plastic", "Glas", "Zeep", "Lood", "Tin"] },
+    { name: "Zijn van metaal", words: ["Mes", "Vork", "Lepel", "Munt", "Sleutel", "Spijker", "Schroef", "Ring", "Ketting", "Medaille", "Goud", "Zilver", "Koper", "IJzer", "Anker", "Kroon", "Zwaard", "Schild", "Helm", "Kanon"] },
+    { name: "Hebben wielen", words: ["Auto", "Fiets", "Motor", "Vrachtwagen", "Bus", "Trein", "Tram", "Rolstoel", "Kinderwagen", "Skateboard", "Step", "Scooter", "Quad", "Trekker", "Kar", "Wagen", "Aanhanger", "Ambulance", "Brandweerauto", "Politieauto"] },
+    { name: "Maken geluid", words: ["Klok", "Bel", "Telefoon", "Radio", "Piano", "Gitaar", "Drum", "Fluit", "Hond", "Vogel", "Kat", "Koe", "Schaap", "Varken", "Leeuw", "Tijger", "Donder", "Sirene", "Alarm", "Toeter"] },
+    { name: "Zijn elektrisch", words: ["Lamp", "Radio", "Computer", "Telefoon", "Koelkast", "Oven", "Televisie", "Mixer", "Waterkoker", "Föhn", "Blender", "Stofzuiger", "Wasmachine", "Droger", "Magnetron", "Ventilator", "Verwarming", "Airco", "Strijkijzer", "Scheerapparaat"] },
+    { name: "Zijn eetbaar", words: ["Appel", "Peer", "Banaan", "Druif", "Brood", "Kaas", "Chocola", "Koek", "IJs", "Honing", "Wortel", "Aardappel", "Ui", "Pompoen", "Tomaat", "Komkommer", "Champignon", "Pizza", "Pasta", "Rijst"] },
+    { name: "Groeien uit de grond", words: ["Boom", "Bloem", "Gras", "Plant", "Wortel", "Ui", "Aardappel", "Tulp", "Roos", "Champignon", "Narcis", "Zonnebloem", "Pompoen", "Tomaat", "Komkommer", "Sla", "Broccoli", "Asperge", "Prei", "Mais"] },
+    { name: "Zijn dieren", words: ["Hond", "Kat", "Paard", "Koe", "Varken", "Schaap", "Konijn", "Muis", "Rat", "Vogel", "Zebra", "Leeuw", "Tijger", "Olifant", "Giraf", "Aap", "Beer", "Wolf", "Vos", "Kangoeroe"] },
+    { name: "Hebben vier poten", words: ["Hond", "Kat", "Paard", "Koe", "Varken", "Schaap", "Tafel", "Stoel", "Bank", "Bed", "Zebra", "Leeuw", "Tijger", "Olifant", "Giraf", "Beer", "Wolf", "Vos", "Kangoeroe", "Nijlpaard"] },
+    { name: "Hebben vleugels", words: ["Vogel", "Vlinder", "Vlieg", "Mug", "Bij", "Wesp", "Vliegtuig", "Helikopter", "Molen", "Engel", "Libel", "Vleermuis", "Havik", "Arend", "Gier", "Meeuw", "Albatros", "Kolibrie", "Papegaai", "Uil"] },
+    { name: "Kunnen zwemmen", words: ["Hond", "Paard", "Eend", "Zwaan", "Vis", "Dolfijn", "Walvis", "Zeehond", "Schildpad", "Krokodil", "Nijlpaard", "Olifant", "Tijger", "Beer", "Otter", "Bever", "Rat", "Muis", "Pinguïn", "Albatros"] },
+    { name: "Hebben strepen", words: ["Zebra", "Tijger", "Wesp", "Bij", "Streepjescode", "Vlag", "Shirt", "Zebrapad", "Spoorweg", "Matrozenpak", "Skunk", "Chipmunk", "Badger", "Sokken", "Handdoek", "Gordijn", "Kussen", "Vloerkleed", "Behang", "Stropdas"] },
+    { name: "Zijn koud", words: ["IJs", "Sneeuw", "Vriezer", "Koelkast", "Winter", "IJsblokje", "Frisdrank", "Noordpool", "Gletsjer", "IJzel"] },
+    { name: "Zijn warm of heet", words: ["Oven", "Kachel", "Thee", "Koffie", "Soep", "Vuur", "Zon", "Radiator", "Strijkijzer", "Föhn"] },
+    { name: "Zijn zacht", words: ["Kussen", "Knuffel", "Wol", "Veer", "Bed", "Bank", "Deken", "Kat", "Konijn", "Schaap"] },
+    { name: "Zijn hard", words: ["Steen", "Metaal", "Hout", "Beton", "IJzer", "Glas", "Diamant", "Muur", "Tafel", "Stoel"] },
+    { name: "Zijn doorzichtig", words: ["Glas", "Water", "Lucht", "Plastic", "IJs", "Zeepbel", "Raam", "Bril", "Aquarium", "Folie"] },
+    { name: "Kun je dragen", words: ["Shirt", "Broek", "Jas", "Jurk", "Rok", "Schoenen", "Muts", "Handschoenen", "Bril", "Ring"] },
+    { name: "Zitten in de slaapkamer", words: ["Bed", "Kussen", "Deken", "Kast", "Lamp", "Nachtkastje", "Spiegel", "Klok", "Gordijn", "Wekker"] },
+    { name: "Kun je lezen", words: ["Boek", "Krant", "Brief", "Poster", "Ticket", "Notitie", "Schrift", "Tijdschrift", "Menu", "Kaart"] },
+    { name: "Hebben blad(eren)", words: ["Boom", "Plant", "Bloem", "Boek", "Tafel", "Mes", "Zaag", "Schrift", "Tijdschrift", "Kalender"] },
+    { name: "Kunnen groeien", words: ["Boom", "Plant", "Bloem", "Gras", "Haar", "Nagel", "Kind", "Puppy", "Kitten", "Veulen"] },
+    { name: "Zijn van glas", words: ["Glas", "Raam", "Spiegel", "Fles", "Kom", "Bord", "Vaas", "Bril", "Aquarium", "Lamp"] },
+    { name: "Kunnen breken", words: ["Glas", "Raam", "Spiegel", "Bord", "Kom", "Vaas", "Fles", "Ei", "Schaal", "Tegel"] },
+    { name: "Zijn nat", words: ["Water", "Regen", "Sneeuw", "IJs", "Zwembad", "Zee", "Rivier", "Meer", "Douche", "Bad"] },
+    { name: "Geven licht", words: ["Lamp", "Zon", "Maan", "Ster", "Kaars", "Vuur", "Zaklamp", "Scherm", "Televisie", "Computer"] },
+    { name: "Kun je openen", words: ["Deur", "Raam", "Boek", "Fles", "Doos", "Envelop", "Kast", "Computer", "Paraplu", "Schaar"] },
+    { name: "Kunnen rijden", words: ["Auto", "Fiets", "Motor", "Bus", "Trein", "Tram", "Vrachtwagen", "Taxi", "Scooter", "Skateboard"] },
+    { name: "Zijn van hout", words: ["Tafel", "Stoel", "Kast", "Deur", "Boom", "Plank", "Bureau", "Bed", "Potlood", "Lucifer"] },
+    { name: "Kun je drinken", words: ["Water", "Thee", "Koffie", "Melk", "Sap", "Frisdrank", "Bier", "Wijn", "Smoothie", "Limonade"] },
+    { name: "Hebben een kroon", words: ["Koning", "Koningin", "Prins", "Prinses", "Tand", "Boom", "Hoofd", "Fles", "Schroef", "Ananas"] },
+    { name: "Kunnen springen", words: ["Hond", "Kat", "Konijn", "Kangoeroe", "Paard", "Schaap", "Mens", "Kikker", "Vlo", "Sprinkhaan"] }
+  ],
+  ultralastig: [
+    { name: "Kunnen metamorfoseren", words: ["Rups", "Kikkervisje", "Salamander", "Cicade", "Libel", "Vlinder", "Kever", "Bij", "Wesp", "Hommel", "Mot", "Mestkever", "Lieveheersbeestje", "Sprinkhaan", "Bidsprinkhaan", "Wandelende tak", "Krekel", "Gaasvlieg", "Bromvlieg", "Vuurvlieg"] },
+    { name: "Bevatten het woord 'hand'", words: ["Handschoen", "Handdoek", "Handtas", "Handvat", "Handrem", "Handtekening", "Handboeien", "Handpalm", "Handstand", "Handwerk", "Handboek", "Handbal", "Handbagage", "Handcreme", "Handdruk", "Handgebaar", "Handzaag", "Handboog", "Handkar", "Handmixer"] },
+    { name: "Kunnen breken of barsten", words: ["Glas", "Spiegel", "Kristal", "Porselein", "Keramiek", "Aardewerk", "IJs", "Eierschaal", "Ruiten", "Spaarvarken", "Vaas", "Kom", "Bord", "Tegel", "Steen", "Marmer", "Beeldje", "Voorruit", "Tegeltje", "Betonblok"] },
+    { name: "Europese hoofdsteden", words: ["Amsterdam", "Berlijn", "Parijs", "Rome", "Madrid", "Lissabon", "Londen", "Dublin", "Brussel", "Wenen", "Praag", "Boedapest", "Warschau", "Stockholm", "Oslo", "Kopenhagen", "Helsinki", "Athene", "Sofia", "Bratislava"] },
+    { name: "Bekende schilders", words: ["Rembrandt", "Van Gogh", "Vermeer", "Picasso", "Monet", "Renoir", "Dali", "Matisse", "Magritte", "Mondriaan", "Escher", "Rubens", "Bosch", "Bruegel", "Da Vinci", "Michelangelo", "Raphael", "Botticelli", "Caravaggio", "Goya"] },
+    { name: "Chemische elementen", words: ["Waterstof", "Zuurstof", "Stikstof", "Koolstof", "Zwavel", "IJzer", "Koper", "Zilver", "Goud", "Natrium", "Kalium", "Calcium", "Aluminium", "Lood", "Tin", "Kwik", "Fosfor", "Chloor", "Jood", "Helium"] },
+    { name: "Stijlfiguren uit taal", words: ["Metafoor", "Vergelijking", "Personificatie", "Herhaling", "Overdrijving", "Vraag", "Tegenstelling", "Ironie", "Woordspeling", "Spreekwoord", "Uitdrukking", "Beeldspraak", "Symboliek", "Alliteratie", "Rijm", "Ritme", "Climax", "Humor", "Sarcasme", "Parodie"] },
+    { name: "Architectuur stijlen", words: ["Gotisch", "Romaans", "Barok", "Renaissance", "Modern", "Klassiek", "Art Deco", "Bauhaus", "Minimalistisch", "Industrieel", "Organisch", "Futuristisch", "Landelijk", "Koloniaal", "Victoriaans", "Mediterraan", "Scandinavisch", "Japans", "Art Nouveau", "Rococo"] },
+    { name: "Literaire genres", words: ["Roman", "Verhaal", "Novelle", "Gedicht", "Toneelstuk", "Essay", "Biografie", "Memoires", "Thriller", "Detective", "Fantasy", "Science fiction", "Horror", "Romantiek", "Komedie", "Tragedie", "Satire", "Fabel", "Sprookje", "Mythe"] },
+    { name: "Weerfenomenen", words: ["Onweer", "Tornado", "Orkaan", "Cycloon", "Tyfoon", "Hagelbui", "Sneeuwstorm", "Zandstorm", "Hittegolf", "Vorst", "IJzel", "Nevel", "Mist", "Motregen", "Stortbui", "Hoosbui", "Rukwind", "Storm", "Windvlaag", "Bliksem"] },
+    { name: "Wiskundige begrippen", words: ["Driehoek", "Cirkel", "Vierkant", "Kubus", "Cilinder", "Piramide", "Breuk", "Percentage", "Macht", "Wortel", "Som", "Verschil", "Product", "Quotiënt", "Factor", "Veelvoud", "Deler", "Vergelijking", "Grafiek", "Functie"] },
+    { name: "Psychologie begrippen", words: ["Gedrag", "Emotie", "Persoonlijkheid", "Geheugen", "Aandacht", "Motivatie", "Perceptie", "Cognitie", "Bewustzijn", "Onderbewuste", "Instinct", "Reflexen", "Leren", "Ontwikkeling", "Stress", "Trauma", "Therapie", "Diagnose", "Depressie", "Angst"] },
+    { name: "Economische termen", words: ["Vraag", "Aanbod", "Prijs", "Markt", "Inflatie", "Deflatie", "Rente", "Krediet", "Schuld", "Winst", "Verlies", "Inkomen", "Uitgaven", "Begroting", "Investering", "Dividend", "Aandelen", "Obligaties", "Valuta", "Export"] },
+    { name: "Tijdperken geschiedenis", words: ["Prehistorie", "Oudheid", "Middeleeuwen", "Renaissance", "Barok", "Verlichting", "Romantiek", "Victoriaans", "Industrieel", "Modern", "Postmodern", "Steentijd", "Bronstijd", "IJzertijd", "Romeins", "Grieks", "Egyptisch", "Byzantijns", "Gotisch", "Contemporain"] },
+    { name: "Taalkundige begrippen", words: ["Werkwoord", "Zelfstandig", "Bijvoeglijk", "Bijwoord", "Voornaamwoord", "Lidwoord", "Voorzetsel", "Voegwoord", "Zin", "Onderwerp", "Gezegde", "Voorwerp", "Bijzin", "Hoofdzin", "Uitspraak", "Klemtoon", "Letter", "Klank", "Meervoud", "Enkelvoud"] },
+    { name: "Ruimtevaart begrippen", words: ["Raket", "Satelliet", "Planeet", "Maan", "Ster", "Komeet", "Meteoor", "Asteroïde", "Baan", "Lancering", "Landing", "Zwaartekracht", "Atmosfeer", "Vacuüm", "Lichtjaar", "Melkweg", "Zwart gat", "Supernova", "Telescoop", "Ruimtestation"] },
+    { name: "Biologie processen", words: ["Ademhaling", "Vertering", "Fotosynthese", "Bloedstroom", "Groei", "Voortplanting", "Celdeling", "Mutatie", "Evolutie", "Selectie", "Aanpassing", "Metabolisme", "Osmose", "Diffusie", "Transport", "Absorptie", "Uitscheiding", "Spijsvertering", "Hormonaal", "Zenuwstelsel"] },
+    { name: "Muziek begrippen", words: ["Melodie", "Harmonie", "Ritme", "Tempo", "Toonhoogte", "Volume", "Akkoord", "Noot", "Maat", "Maatsoort", "Toonladder", "Interval", "Octaaf", "Kwint", "Kwart", "Majeur", "Mineur", "Dynamiek", "Articulatie", "Frasering"] },
+    { name: "Kunst technieken", words: ["Schilderen", "Tekenen", "Etsen", "Graveren", "Beeldhouwen", "Boetseren", "Gieten", "Drukken", "Collage", "Assemblage", "Installatie", "Performance", "Video", "Fotografie", "Digitaal", "Mixed media", "Aquarel", "Olieverf", "Acryl", "Pastel"] },
+    { name: "Medische termen", words: ["Diagnose", "Symptoom", "Ziekte", "Behandeling", "Therapie", "Medicijn", "Operatie", "Preventie", "Vaccinatie", "Infectie", "Ontsteking", "Allergie", "Chronisch", "Acuut", "Pijnstiller", "Antibiotica", "Bloeddruk", "Hartslag", "Temperatuur", "Koorts"] },
+    { name: "Filosofische stromingen", words: ["Rationalisme", "Empirisme", "Idealisme", "Materialisme", "Existentialisme", "Nihilisme", "Pragmatisme", "Fenomenologie", "Structuralisme", "Postmodernisme", "Stoïcisme", "Epicurisme", "Skepticisme", "Realisme", "Nominalisme", "Dualisme", "Monisme", "Determinisme", "Relativisme", "Absolutisme"] },
+    { name: "Geologische formaties", words: ["Vulkaan", "Gletsjer", "Canyon", "Klif", "Plateau", "Vallei", "Bergketen", "Krater", "Grot", "Stalactiet", "Stalagmiet", "Sediment", "Erosie", "Aardlaag", "Breuk", "Plooi", "Geiser", "Moeras", "Delta", "Fjord"] },
+    { name: "Nautische termen", words: ["Bakboord", "Stuurboord", "Boeg", "Achtersteven", "Mast", "Zeil", "Anker", "Roer", "Kajuit", "Dek", "Kombuis", "Bolder", "Tros", "Knoop", "Peiling", "Koers", "Drift", "Getij", "Deining", "Gieren"] },
+    { name: "Culinaire technieken", words: ["Blancheren", "Pocheren", "Braiseren", "Sauteren", "Glaceren", "Flamberen", "Marineren", "Infuseren", "Emulgeren", "Reduceren", "Karamelliseren", "Gratineren", "Confijten", "Bain-marie", "Roux", "Julienne", "Brunoise", "Chiffonade", "Fricassee", "Farce"] },
+    { name: "Textiel bewerkingen", words: ["Weven", "Breien", "Haken", "Borduren", "Naaien", "Quilten", "Vilten", "Spinnen", "Verven", "Bleeken", "Plooien", "Plisseren", "Smoken", "Appliqueren", "Patchen", "Knippen", "Stikken", "Zomen", "Rimpelen", "Garneren"] },
+    { name: "Optische fenomenen", words: ["Regenboog", "Halo", "Glorie", "Schemering", "Aurora", "Spiegeling", "Breking", "Reflectie", "Absorptie", "Difractie", "Interferentie", "Polarisatie", "Prisma", "Spectrum", "Lens", "Schaduw", "Glans", "Glitter", "Schittering", "Fonkeling"] },
+    { name: "Retorica technieken", words: ["Ethos", "Pathos", "Logos", "Anafoor", "Epifoor", "Chiasme", "Antithese", "Paradox", "Hyperbool", "Litotes", "Eufemisme", "Dysemisme", "Metonymie", "Synecdoche", "Apostrofe", "Retorische vraag", "Tricolon", "Anadiplose", "Polysyndeton", "Asyndeton"] },
+    { name: "Archeologische vondsten", words: ["Aardewerk", "Munten", "Wapens", "Gereedschap", "Sieraden", "Grafgiften", "Inscripties", "Mozaïeken", "Fresco's", "Sculpturen", "Amuletten", "Zegelringen", "Fibulae", "Urnen", "Sarcofagen", "Steles", "Tablet", "Papyrus", "Perkament", "Reliëf"] },
+    { name: "Botanische termen", words: ["Stengel", "Wortel", "Blad", "Bloem", "Vrucht", "Zaad", "Kiem", "Knop", "Kelk", "Kroonblad", "Meeldraad", "Stamper", "Stuifmeel", "Nectar", "Stempel", "Vruchtbeginsel", "Bloeiwijze", "Nerf", "Bladsteel", "Huidmondje"] },
+    { name: "Astronomische objecten", words: ["Ster", "Planeet", "Maan", "Komeet", "Asteroïde", "Meteoor", "Meteoriet", "Nebula", "Sterrenhoop", "Melkwegstelsel", "Quasar", "Pulsar", "Neutronenster", "Witte dwerg", "Rode reus", "Supernova", "Zwart gat", "Exoplaneet", "Dwergplaneet", "Kuipergordel"] },
+    { name: "Cartografische elementen", words: ["Schaal", "Legenda", "Kompasroos", "Breedtegraad", "Lengtegraad", "Meridiaan", "Evenaar", "Keerkring", "Poolcirkel", "Projectie", "Hoogtelijnen", "Symbolen", "Coördinaten", "Oriëntatie", "Grid", "Topografie", "Reliëf", "Kaartbeeld", "Marginalia", "Cartouche"] },
+    { name: "Meteorologische instrumenten", words: ["Thermometer", "Barometer", "Hygrometer", "Anemometer", "Windvaan", "Regenmeter", "Psychrometer", "Piranometer", "Radiosonde", "Weerballon", "Satelliet", "Weerhaan", "Verdampingsmeter", "Zonnemeter", "Sneeuwmeter", "Wolkenspiegel", "Ceilometer", "Zichtmeter", "Stralingsmeter", "Neerslagmeter"] },
+    { name: "Heraldische figuren", words: ["Leeuw", "Adelaar", "Draak", "Griffioen", "Eenhoorn", "Wyvern", "Feniks", "Basilisk", "Helm", "Kroon", "Schild", "Zwaard", "Speer", "Ster", "Maan", "Zon", "Roos", "Lelie", "Kruis", "Chevron"] },
+    { name: "Typografische termen", words: ["Serif", "Sans-serif", "Kerning", "Leading", "Tracking", "Letterteken", "Kapitaal", "Onderkast", "Ligatuur", "Diakriet", "Accent", "Apostrof", "Anhalingsteken", "Spatium", "Alinea", "Marges", "Kolom", "Witruimte", "Baseline", "X-hoogte"] },
+    { name: "Choreografische begrippen", words: ["Pas", "Pirouette", "Arabesque", "Plie", "Tendu", "Jete", "Battement", "Port de bras", "Adagio", "Allegro", "Choreografie", "Formatie", "Solo", "Duo", "Ensemble", "Repetitie", "Improvisatie", "Expressie", "Balans", "Extensie"] },
+    { name: "Oenologische termen", words: ["Tannine", "Bouquet", "Aroma", "Body", "Balans", "Finish", "Terroir", "Millesime", "Cuvee", "Assemblage", "Maceratie", "Fermentatie", "Rijping", "Decanteer", "Oxidatie", "Zuurgraad", "Restzuiker", "Extractie", "Oogst", "Druivenras"] },
+    { name: "Schaaktermen", words: ["Opening", "Middenspel", "Eindspel", "Rokade", "En passant", "Promotie", "Schaak", "Mat", "Pat", "Remise", "Gambit", "Verdediging", "Aanval", "Tactiek", "Strategie", "Ontwikkeling", "Centrumcontrole", "Vork", "Penning", "Spies"] },
+    { name: "Juridische begrippen", words: ["Vonnis", "Arrest", "Dagvaarding", "Hoger beroep", "Cassatie", "Bewijslast", "Getuige", "Verdachte", "Aanklager", "Verdediger", "Rechter", "Jury", "Pleidooi", "Rechtspraak", "Jurisprudentie", "Precedent", "Strafmaat", "Schadevergoeding", "Boete", "Vrijspraak"] },
+    { name: "Cinematografische begrippen", words: ["Close-up", "Wide shot", "Tracking shot", "Pan", "Tilt", "Zoom", "Focus", "Diepte", "Belichting", "Compositie", "Snede", "Montage", "Continuïteit", "Flashback", "Voice-over", "Soundtrack", "Mise-en-scène", "Frame", "Aspect ratio", "Shot-reverse-shot"] },
+    { name: "Cryptografische begrippen", words: ["Encryptie", "Decryptie", "Sleutel", "Cipher", "Code", "Hash", "Algoritme", "Protocol", "Authenticatie", "Handtekening", "Certificaat", "Token", "Nonce", "Salt", "Padding", "Permutatie", "Substitutie", "Transponering", "Randomisatie", "Obfuscatie"] }
+  ],
+  makkelijk: [
+    { name: "Fruit", words: ["Appel", "Peer", "Banaan", "Druif", "Sinaasappel", "Citroen", "Kers", "Pruim", "Aardbei", "Framboos", "Ananas", "Mango", "Kiwi", "Meloen", "Watermeloen", "Perzik", "Abrikoos", "Vijg", "Limoen", "Mandarijn", "Papaja", "Lychee", "Drakenvrucht", "Guave", "Karambola", "Kumquat", "Nectarine", "Braam", "Bosbes", "Cranberry", "Bes", "Rode bes", "Zwarte bes", "Kruisbes", "Moerbei", "Dadel", "Clementine", "Pompelmoes", "Frambozen", "Cassis"] },
+    { name: "Kleuren", words: ["Rood", "Blauw", "Groen", "Geel", "Paars", "Oranje", "Roze", "Bruin", "Zwart", "Wit", "Grijs", "Beige", "Turquoise", "Lila", "Magenta", "Indigo", "Bordeaux", "Lime", "Cyaan", "Violet", "Mauve", "Aqua", "Ivoor", "Ecru", "Oker", "Sienna", "Umber", "Crimson", "Scarlet", "Koper", "Brons", "Goud", "Zilver", "Platinum", "Koraal", "Zalm", "Perzik", "Lavendel", "Mosterd", "Olijf"] },
+    { name: "Kunnen vliegen", words: ["Vogel", "Vlinder", "Bij", "Wesp", "Vlieg", "Mug", "Vliegtuig", "Helikopter", "Vleermuis", "Libel", "Arend", "Havik", "Valk", "Papegaai", "Meeuw", "Albatros", "Duif", "Kraai", "Ekster", "Specht"] },
+    { name: "Leven in water", words: ["Vis", "Dolfijn", "Walvis", "Haai", "Octopus", "Krab", "Garnaal", "Zeester", "Zeehond", "Schildpad", "Krokodil", "Nijlpaard", "Pinguïn", "Albatros", "Meeuw", "Eend", "Zwaan", "Gans", "Otter", "Bever"] },
+    { name: "Hebben vier poten", words: ["Hond", "Kat", "Paard", "Koe", "Schaap", "Tafel", "Stoel", "Olifant", "Leeuw", "Tijger", "Zebra", "Giraf", "Nijlpaard", "Neushoorn", "Beer", "Wolf", "Vos", "Hert", "Eland", "Bank"] },
+    { name: "Zijn van hout", words: ["Tafel", "Stoel", "Kast", "Boom", "Deur", "Plank", "Potlood", "Lepel", "Schaal", "Speelgoed", "Bank", "Bed", "Bureau", "Ladenkast", "Boekenkast", "Vloer", "Lat", "Paal", "Hek", "Schutting"] },
+    { name: "Meubels", words: ["Tafel", "Stoel", "Bank", "Kast", "Bed", "Lamp", "Bureau", "Ladekast", "Boekenkast", "Kruk", "Nachtkastje", "Dressoir", "Salontafel", "Eettafel", "Fauteuil", "Poef", "Schommelstoel", "Barkruk", "Kapstok", "Bijzettafel", "Ottoman", "Chaise longue", "Eetkamerstoel", "Tuinstoel", "Ligstoel", "Hangmat", "Voetenbank", "Schoenenrek", "Sidetable", "Console", "Vitrinekast", "Linnenkast", "Kleerkast", "Garderobekast", "Wandkast", "Hoekbank", "Slaapbank", "Kinderbed", "Stapelbed", "Ledikant"] },
+    { name: "Dieren", words: ["Hond", "Kat", "Paard", "Koe", "Varken", "Schaap", "Geit", "Konijn", "Eend", "Kip", "Muis", "Rat", "Hamster", "Cavia", "Vogel", "Vis", "Schildpad", "Slang", "Hagedis", "Papegaai", "Ezel", "Muildier", "Buffel", "Bizon", "Jak", "Kameel", "Lama", "Alpaca", "Hert", "Ree", "Eland", "Rendier", "Gans", "Zwaan", "Pelikaan", "Flamingo", "Emu", "Struisvogel", "Kalkoen", "Fazant", "Zebra", "Leeuw", "Tijger", "Olifant", "Giraf", "Nijlpaard", "Neushoorn", "Kangoeroe", "Koala", "Panda"] },
+    { name: "Hebben strepen", words: ["Zebra", "Tijger", "Wesp", "Bij", "Hommel", "Streepjescode", "Vlag", "Shirt", "Broek", "Sokken", "Handdoek", "Kussen", "Gordijn", "Vloerkleed", "Behang", "Zebrapad", "Spoorweg", "Weg", "Gevangenispak", "Matrozenpak", "Chipmunk", "Skunk", "Badger", "Slang", "Vis", "Hyena", "Wasbeer", "Ringstaartmaki", "Boommarter", "Streeptenrek"] },
+    { name: "Kunnen zwemmen", words: ["Vis", "Dolfijn", "Walvis", "Zeehond", "Eend", "Zwaan", "Gans", "Pinguïn", "Schildpad", "Krokodil", "Nijlpaard", "Otter", "Bever", "Hond", "Paard", "Olifant", "Beer", "Rat", "Muis", "Mens", "Tijger", "Leeuw", "Kangoeroe", "Koe", "Varken", "Schaap", "Geit", "Albatros", "Meeuw", "Flamingo"] },
+    { name: "Zijn zoet", words: ["Suiker", "Honing", "Chocola", "Koek", "Cake", "Taart", "Snoep", "Drop", "Lolly", "Kauwgom", "IJs", "Pudding", "Vla", "Banaan", "Aardbei", "Druif", "Appel", "Peer", "Watermeloen", "Ananas"] },
+    { name: "Hebben vleugels", words: ["Vogel", "Vlinder", "Bij", "Wesp", "Vlieg", "Mug", "Vliegtuig", "Helikopter", "Vleermuis", "Engel", "Fee", "Draak", "Molen", "Ventilator", "Uil", "Arend", "Duif", "Kip", "Eend", "Gans"] },
+    { name: "Zijn rond", words: ["Bal", "Munt", "Knoop", "Wiel", "Ring", "Hoepel", "Ballon", "Zeepbel", "Bord", "Klok", "Maan", "Zon", "Appel", "Sinaasappel", "Tomaat", "Knikker", "Kraal", "Parel", "Spiegel", "Tafel"] },
+    { name: "Maken geluid", words: ["Klok", "Bel", "Telefoon", "Radio", "Televisie", "Piano", "Gitaar", "Drum", "Fluit", "Trompet", "Hond", "Kat", "Vogel", "Kip", "Koe", "Varken", "Schaap", "Deur", "Raam", "Vloer"] },
+    { name: "Groente", words: ["Wortel", "Tomaat", "Komkommer", "Paprika", "Ui", "Sla", "Broccoli", "Bloemkool", "Spinazie", "Prei", "Knoflook", "Courgette", "Aubergine", "Radijs", "Andijvie", "Pompoen", "Asperge", "Selderij", "Venkel", "Spruitjes", "Raapsteel", "Paksoi", "Chinese kool", "Witte kool", "Rode kool", "Spitskool", "Savooiekool", "Boerenkool", "Postelein", "Veldsla", "Rucola", "IJsbergsla", "Lollo rosso", "Lollo bionda", "Batavia", "Kropsla", "Rode biet", "Pastinaak", "Knolselderij", "Schorseneer"] },
+    { name: "Groeien uit de grond", words: ["Boom", "Bloem", "Gras", "Wortel", "Ui", "Aardappel", "Tulp", "Roos", "Pompoen", "Tomaat", "Komkommer", "Sla", "Broccoli", "Spinazie", "Prei", "Courgette", "Aubergine", "Radijs", "Mais", "Tarwe", "Gerst", "Haver", "Rogge", "Rijst", "Erwt", "Boon", "Asperge", "Narcis", "Zonnebloem", "Dahlia"] },
+    { name: "Zijn rood", words: ["Appel", "Kers", "Aardbei", "Tomaat", "Paprika", "Roos", "Klaproos", "Bloed", "Brandweerauto", "Stoplicht", "Rode biet", "Framboos", "Braam", "Cranberry", "Rood fruit", "Rode bes", "Granaatappel", "Watermeloen", "Radijs", "Rode kool", "Peper", "Vuurtoren", "Rode wijn", "Rode ballon", "Rode roos", "Rode auto", "Rode vlag", "Leeuw (manen)", "Tijger (tong)", "Vos (vacht)"] },
+    { name: "Zijn groen", words: ["Gras", "Blad", "Boom", "Sla", "Komkommer", "Broccoli", "Spinazie", "Erwt", "Boon", "Paprika", "Groene appel", "Groene druif", "Avocado", "Kiwi", "Limoen", "Courgette", "Prei", "Andijvie", "Boerenkool", "Rucola", "Veldsla", "Basilicum", "Peterselie", "Munt", "Koriander", "Selderij", "Asperge", "Artisjok", "Groene thee", "Groene papegaai"] },
+    { name: "Bloemen", words: ["Roos", "Tulp", "Lelie", "Narcis", "Zonnebloem", "Dahlia", "Orchidee", "Pioen", "Iris", "Viooltje", "Chrysant", "Anjer", "Fresia", "Lavendel", "Hortensia", "Geranium", "Petunia", "Margiet", "Klaproos", "Hyacint", "Primula", "Gladiool", "Aster", "Cosmos", "Zinnia", "Gerbera", "Boterbloem", "Paardenbloem", "Vergeet-mij-nietje", "Kamille", "Jasmijn", "Gardenia", "Bougainville", "Oleander", "Krokus", "Sneeuwklokje", "Anemoon", "Ranonkel", "Helleborus", "Edelweiss"] },
+    { name: "Voertuigen", words: ["Auto", "Trein", "Fiets", "Boot", "Vliegtuig", "Bus", "Motor", "Tram", "Schip", "Helikopter", "Metro", "Scooter", "Taxi", "Vrachtwagen", "Ambulance", "Brandweerauto", "Camper", "Brommer", "Raceauto", "Limousine", "Caravan", "Aanhanger", "Bestelwagen", "Bestelauto", "Vrachtauto", "Trekker", "Graafmachine", "Shovel", "Bulldozer", "Heftruck", "Kraan", "Quad", "Buggy", "Monstertruck", "Sportwagen", "Cabrio", "SUV", "Jeep", "Pickup", "Oldtimer"] },
+    { name: "Kleding", words: ["Broek", "Shirt", "Jas", "Jurk", "Rok", "Trui", "Blouse", "Vest", "Sjaal", "Muts", "Handschoenen", "Sokken", "Schoenen", "Laarzen", "Sandalen", "Riem", "Das", "Regenjas", "Zwembroek", "Hoodie", "Badpak", "Ondergoed", "Beha", "Slip", "Boxer", "Panty", "Kousen", "Sportbroek", "Sportshirt", "Joggingbroek", "Sweater", "Cardigan", "Polo", "T-shirt", "Tanktop", "Hemd", "Overhemd", "Blazer", "Kostuum", "Smoking"] },
+    { name: "Lichaamsdelen", words: ["Arm", "Been", "Hoofd", "Hand", "Voet", "Oog", "Oor", "Neus", "Mond", "Vinger", "Teen", "Nek", "Schouder", "Elleboog", "Knie", "Enkel", "Pols", "Rug", "Buik", "Borst", "Heup", "Dij", "Kuit", "Scheenbeen", "Hiel", "Wreef", "Zool", "Handpalm", "Duim", "Wijsvinger", "Middelvinger", "Ringvinger", "Pink", "Nagel", "Knokkels", "Onderarm", "Bovenarm", "Oksel", "Ribbenkast", "Ruggengraat"] },
+    { name: "Wilde dieren", words: ["Leeuw", "Tijger", "Olifant", "Giraffe", "Zebra", "Aap", "Gorilla", "Beer", "Wolf", "Vos", "Hert", "Kameel", "Krokodil", "Nijlpaard", "Neushoorn", "Panda", "Kangoeroe", "Koala", "Pinguin", "Jaguar", "Panter", "Luipaard", "Cheetah", "Poema", "Lynx", "Hyena", "Jakhals", "Coyote", "Wasbeer", "Das", "Otter", "Bunzing", "Wezel", "Hermelijn", "Marter", "Eekhoorn", "Bever", "Mol", "Egel", "Vleermus"] },
+    { name: "Vogels", words: ["Mus", "Merel", "Lijster", "Mees", "Duif", "Kraai", "Ekster", "Specht", "Zwaluw", "Koekoek", "Uil", "Valk", "Arend", "Gans", "Eend", "Zwaan", "Reiger", "Ooievaar", "Vink", "Roodborst", "Putter", "Groenling", "Kneu", "Keep", "Winterkoning", "Heggemus", "Tjiftjaf", "Fitis", "Grasmus", "Rietzanger", "Nachtegaal", "Wielewaal", "Gaai", "Raaf", "Kauw", "Roek", "Boomklever", "Boomkruiper", "Goudhaan", "IJsvogel"] },
+    { name: "Werktuigen", words: ["Hamer", "Zaag", "Schaar", "Tang", "Boor", "Vijl", "Beitel", "Schroevendraaier", "Waterpas", "Duimstok", "Schaaf", "Nijptang", "Steeksleutel", "Moersleutel", "Pijptang", "Kniptang", "Soldeerstation", "Slijptol", "Cirkelzaag", "Decoupeerzaag", "Ringratelsleutel", "Inbussleutel", "Engelse sleutel", "Draadtang", "Buigtang", "Accuboormachine", "Slagboormachine", "Klopboormachine", "Haakse slijper", "Afkortzaag", "Kettingzaag", "Reciprozaag", "Figuurzaag", "Handzaag", "Trekzaag", "Beugelzaag", "Schrobschaaf", "Blokschaaf", "Stootbeitel", "Gatzaag"] },
+    { name: "Schoolspullen", words: ["Pen", "Potlood", "Schrift", "Boek", "Gum", "Puntenslijper", "Liniaal", "Schaar", "Lijm", "Etui", "Tas", "Rekenmachine", "Passer", "Gradenboog", "Marker", "Stift", "Kladblok", "Map", "Perforator", "Nietmachine", "Paperclips", "Schrijfblok", "Ringband", "Tabbladen", "Uitwisbaar", "Balpen", "Vulpen", "Fineliner", "Tekstmarker", "Whiteboard", "Magneet", "Geoflat", "Driehoek", "Tekenblok", "Schetsboek", "Aquarelverf", "Ecoline", "Tempera", "Penselen", "Palet"] },
+    { name: "Speelgoed", words: ["Pop", "Auto", "Bal", "Blokken", "Puzzel", "Knuffel", "Lego", "Trein", "Vliegtuig", "Boot", "Teddybeer", "Actiefiguur", "Kaartspel", "Yoyo", "Frisbee", "Springtouw", "Schommel", "Glijbaan", "Trampoline", "Knikkers", "Jojo", "Diabolo", "Eenwieler", "Skates", "Skeelers", "Rolschaatsen", "Skateboard", "Step", "Driewieler", "Loopfiets", "Hobbelpaard", "Wipkip", "Poppenhuis", "Poppenbed", "Poppenwagen", "Keukentje", "Werkbank", "Dokterskoffer", "Verkleedkleren", "Zeepbellen"] },
+    { name: "Gerechten", words: ["Pizza", "Pasta", "Lasagne", "Risotto", "Soep", "Stamppot", "Hutspot", "Zuurkool", "Boerenkool", "Hachee", "Gehaktbal", "Kroket", "Frikandel", "Bitterbal", "Kaassoufflé", "Pannenkoek", "Wafel", "Poffertjes", "Oliebollen", "Appelflap", "Tompouce", "Bossche bol", "Stroopwafel", "Speculaas", "Pepernoot", "Taart", "Vlaai", "Cake", "Muffin", "Cupcake", "Brownie", "Cookie", "Koekje", "Tiramisu", "Panna cotta", "Sushi", "Nasi", "Bami", "Sateh", "Rendang"] },
+    { name: "Huisdieren", words: ["Hond", "Kat", "Vis", "Vogel", "Konijn", "Cavia", "Hamster", "Gerbil", "Chinchilla", "Fret", "Schildpad", "Slang", "Hagedis", "Papegaai", "Kanarie", "Parkiet", "Duif", "Kip", "Eend", "Gans", "Goudvis", "Koikarper", "Betta", "Molly", "Guppy", "Platty", "Tetra", "Discus", "Garnaal", "Krab", "Axolotl", "Leguan", "Gekko", "Baardagaam", "Teju", "Skink", "Pythonslang", "Koningspython", "Melkslang", "Kaketoe"] },
+    { name: "Vakken op school", words: ["Rekenen", "Taal", "Engels", "Gym", "Tekenen", "Aardrijkskunde", "Geschiedenis", "Biologie", "Natuurkunde", "Scheikunde", "Muziek", "Drama", "Informatica", "Economie", "Wiskunde", "Frans", "Duits", "Filosofie", "Maatschappijleer", "Latijn", "Grieks", "Spaans", "Chinees", "Japans", "Kunstgeschiedenis", "Bedrijfseconomie", "Techniek", "Handvaardigheid", "Lichamelijke opvoeding", "Culturele vorming", "Burgerschap", "Mediawijsheid", "Godsdienst", "Ethiek", "Mens en maatschappij", "Natuur en techniek", "Projecten", "Mentorles", "Studievaardigheden", "Management"] },
+    { name: "Kamerplanten", words: ["Monstera", "Ficus", "Yucca", "Dracaena", "Aloe vera", "Cactus", "Vetplant", "Bromelia", "Orchidee", "Anthurium", "Spathiphyllum", "Philodendron", "Pothos", "Sanseveria", "Calathea", "Maranta", "Peperomia", "Pilea", "Begonia", "Chlorophytum", "Aspidistra", "Zamioculcas", "Alocasia", "Colocasia", "Dieffenbachia", "Aglaonema", "Schefflera", "Fittonia", "Hypoestes", "Tradescantia", "Cyperus", "Asparagus", "Hedera", "Epipremnum", "Hoya", "Senecio", "Sedum", "Echeveria", "Crassula", "Haworthia"] },
+    { name: "Bomen", words: ["Eik", "Beuk", "Berk", "Els", "Wilg", "Populier", "Linde", "Esdoorn", "Kastanje", "Iep", "Acacia", "Plataan", "Ceder", "Pijn", "Spar", "Den", "Cipres", "Jeneverbes", "Hulst", "Lijsterbes", "Vlier", "Meidoorn", "Sleedoorn", "Hazelaar", "Veldesdoorn", "Taxus", "Ginkgo", "Magnolia", "Kers", "Pruim", "Peer", "Appel", "Abrikoos", "Perzik", "Amandel", "Notenboom", "Walnoot", "Hazelaar", "Vijgenboom", "Olijfboom"] },
+    { name: "Breien en haken", words: ["Naald", "Haaknaald", "Garen", "Wol", "Katoen", "Steek", "Toer", "Patroon", "Muts", "Sjaal", "Trui", "Vest", "Sokken", "Wanten", "Deken", "Kussen", "Tas", "Amigurumi", "Granny square", "Ribbelsteek", "Averechts", "Recht", "Kantsteek", "Vaste", "Stokje", "Half stokje", "Dubbel stokje", "Keertoer", "Minderen", "Meerderen", "Opzetten", "Afkanten", "Rondje", "Lapje", "Swatch", "Draad", "Bol", "Streng", "Merino", "Mohair"] },
+    { name: "Edelstenen", words: ["Diamant", "Robijn", "Smaragd", "Saffier", "Topaas", "Amethist", "Opaal", "Turkoois", "Jade", "Granaat", "Aquamarijn", "Peridot", "Citrien", "Tanzaniet", "Maansteen", "Onyx", "Agaat", "Jaspis", "Kristal", "Kwarts", "Rozenkwarts", "Rookkwarts", "Bergkristal", "Tijgeroog", "Labradoriet", "Obsidiaan", "Malachiet", "Lapis lazuli", "Chalcedoon", "Aventurijn", "Hematiet", "Pyriet", "Fluoriet", "Seleniet", "Calciet", "Carneool", "Chrysopraas", "Sodaliet", "Howliet", "Kunziet"] }
+  ],
+  
+  normaal: [
+    { name: "Muziekinstrumenten", words: ["Piano", "Gitaar", "Viool", "Drum", "Fluit", "Trompet", "Harp", "Saxofoon", "Cello", "Klarinet", "Contrabas", "Hobo", "Fagot", "Trombone", "Tuba", "Accordeon", "Banjo", "Ukelele", "Xylofoon", "Marimba", "Vibrafoon", "Glockenspiel", "Triangel", "Bekkens", "Gong", "Tamboerijn", "Bongo", "Conga", "Djembé", "Cajon", "Timbal", "Snaredrum", "Basdrum", "Tomtom", "Hihat", "Ride", "Crash", "Altviool", "Elektrische gitaar", "Basgitaar"] },
+    { name: "Gebouwen", words: ["Huis", "Flat", "Kasteel", "Toren", "Kerk", "Paleis", "Villa", "Boerderij", "Fabriek", "Kantoor", "Winkel", "Museum", "Theater", "Bibliotheek", "Ziekenhuis", "School", "Station", "Stadion", "Loods", "Garage", "Arena", "Hal", "Bunker", "Fort", "Citadel", "Kathedraal", "Kapel", "Klooster", "Abdij", "Moskee", "Synagoge", "Tempel", "Pagode", "Piramide", "Mausoleum", "Monument", "Wolkenkrabber", "Hoogbouw", "Landhuis", "Herenhuis"] },
+    { name: "Vormen", words: ["Cirkel", "Vierkant", "Driehoek", "Ster", "Ovaal", "Rechthoek", "Kubus", "Cilinder", "Piramide", "Bol", "Prisma", "Kegel", "Ellips", "Hexagoon", "Pentagon", "Trapezium", "Ruit", "Hart", "Kruis", "Spiraal", "Helix", "Torus", "Veelvlak", "Tetraëder", "Octaëder", "Dodecaëder", "Icosaëder", "Schijf", "Ring", "Hoepel", "Lus", "Boog", "Segment", "Sector", "Kwadrant", "Strook", "Band", "Lint", "Waaier", "Diamant"] },
+    { name: "Weer", words: ["Regen", "Sneeuw", "Wind", "Hagel", "Mist", "Bliksem", "Donder", "Vorst", "Ijzel", "Storm", "Onweer", "Nevel", "Dauw", "Zonneschijn", "Bewolkt", "Hittegolf", "Droogte", "Orkaan", "Tornado", "Cycloon", "Tyfoon", "Moessonregen", "Stortbui", "Hoosregen", "Motoren", "Motregen", "Buien", "Neerslag", "Windstoot", "Windvlaag", "Rukwind", "Straffe wind", "Harde wind", "Stormwind", "Orkaanwind", "Mistflard", "Mistbank", "Grondmist", "Regenwolk", "Sneeuwwolk"] },
+    { name: "Kunnen stinken", words: ["Zweet", "Vuilnis", "Mest", "Riool", "Knoflook", "Ui", "Schimmel", "Rotte eieren", "Benzine", "Verf", "Azijn", "Ammoniak", "Bleekmiddel", "Rubber", "Oude kaas", "Vis", "Lijm", "Terpentijn", "Natte hond", "Sigaretten", "Varken", "Koe", "Schaap", "Geit", "Sok", "Sportschoen", "Vuilnisbak", "Compost", "Stinkdier", "Hyena"] },
+    { name: "Hebben wielen", words: ["Auto", "Fiets", "Motor", "Bus", "Trein", "Vrachtwagen", "Skateboard", "Rolschaatsen", "Skeelers", "Kinderwagen", "Rolstoel", "Winkelwagen", "Koffer", "Step", "Quad", "Trekker", "Scooter", "Bakfiets", "Brommer", "Tandem", "Ambulance", "Brandweerauto", "Politieauto", "Taxi", "Limousine", "Aanhanger", "Caravan", "Camper", "Monstertruck", "Graafmachine"] },
+    { name: "Zitten in een pak", words: ["Melk", "Sap", "Yoghurt", "Boter", "Kaas", "Suiker", "Meel", "Rijst", "Pasta", "Koekjes", "Chips", "Cornflakes", "Havermout", "Koffie", "Thee", "Cacao", "Poedersuiker", "Zout", "Peper", "Kruidenmix", "Muesli", "Granola", "Noten", "Rozijnen", "Gedroogd fruit", "Soep", "Saus", "Bouillon", "Chocola", "Snoep"] },
+    { name: "Groeien aan bomen", words: ["Appel", "Peer", "Kers", "Pruim", "Perzik", "Abrikoos", "Nectarine", "Vijg", "Olijf", "Citroen", "Sinaasappel", "Mandarijn", "Limoen", "Mango", "Papaja", "Avocado", "Walnoot", "Hazelnoot", "Kastanje", "Amandel", "Banaan", "Kokosnoot", "Dadel", "Granaatappel", "Kiwi", "Kers", "Bes", "Braam", "Frambozen", "Moerbei"] },
+    { name: "Zijn elektrisch", words: ["Lamp", "Televisie", "Radio", "Computer", "Telefoon", "Koelkast", "Magnetron", "Wasmachine", "Droger", "Stofzuiger", "Föhn", "Scheerapparaat", "Tandenborstel", "Waterkoker", "Broodrooster", "Mixer", "Blender", "Strijkijzer", "Ventilator", "Verwarming", "Airco", "Vaatwasser", "Oven", "Kookplaat", "Afzuigkap", "Frituurpan", "Slowcooker", "Keukenmachine", "Koffiemachine", "Espressomachine"] },
+    { name: "Kunnen smelten", words: ["IJs", "Sneeuw", "Boter", "Chocola", "Kaas", "Kaars", "Was", "Plastic", "Glas", "Metaal", "Lood", "Tin", "Zilver", "Goud", "Suiker", "Honing", "Gelei", "Vet", "Zeep", "Hars", "Koper", "IJzer", "Brons", "Aluminium", "Platina", "Kwik", "Zink", "Margarine", "Gelatine", "Agar"] },
+    { name: "Zijn van glas", words: ["Glas", "Vaas", "Fles", "Kom", "Bord", "Spiegel", "Raam", "Lamp", "Bril", "Aquarium"] },
+    { name: "Kunnen breken", words: ["Glas", "Spiegel", "Raam", "Bord", "Kom", "Vaas", "Fles", "Tegel", "Ei", "Been"] },
+    { name: "Zijn doorzichtig", words: ["Glas", "Water", "Lucht", "Plastic", "IJs", "Zeepbel", "Folie", "Raam", "Bril", "Spiegel"] },
+    { name: "Geven licht", words: ["Lamp", "Zon", "Maan", "Ster", "Kaars", "Zaklamp", "Vuur", "Bliksem", "Vuurvlieg", "Scherm"] },
+    { name: "Zijn van metaal", words: ["Mes", "Vork", "Lepel", "Munt", "Ring", "Ketting", "Spijker", "Schroef", "Sleutel", "Fiets"] },
+    { name: "Beroepen", words: ["Dokter", "Leraar", "Politie", "Kok", "Tuinman", "Schilder", "Loodgieter", "Bakker", "Kapper", "Chauffeur", "Verpleegster", "Advocaat", "Brandweerman", "Piloot", "Tandarts", "Dierenarts", "Architect", "Fotograaf", "Journalist", "Accountant", "Secretaresse", "Boekhouder", "Makelaar", "Notaris", "Rechter", "Politieagent", "Rechercheur", "Inspecteur", "Brigadier", "Militair", "Soldaat", "Officier", "Generaal", "Kapitein", "Luitenant", "Sergeant", "Brandweer", "Paramedicus", "Verloskundige", "Apotheker"] },
+    { name: "Sporten", words: ["Voetbal", "Tennis", "Zwemmen", "Fietsen", "Hockey", "Basketbal", "Hardlopen", "Volleybal", "Turnen", "Schaatsen", "Skiën", "Rugby", "Golf", "Atletiek", "Boksen", "Judo", "Karate", "Tafeltennis", "Badminton", "Wielrennen", "Mountainbiken", "BMX", "Paardrijden", "Dressuur", "Springen", "Zeilen", "Surfen", "Kitesurfen", "Windsurfen", "Waterskiën", "Wakeboarden", "Roeien", "Kanoën", "Kajakken", "Duiken", "Snorkelen", "Klauteren", "Klimmen", "Wandelen"] },
+    { name: "Landen", words: ["Nederland", "Belgie", "Duitsland", "Frankrijk", "Spanje", "Italie", "Engeland", "Zweden", "Noorwegen", "Denemarken", "Portugal", "Griekenland", "Oostenrijk", "Zwitserland", "Polen", "Ierland", "Finland", "Rusland", "Turkije", "Amerika", "Canada", "Mexico", "Brazilie", "Argentinie", "Chili", "Peru", "Colombia", "China", "Japan", "India", "Thailand", "Vietnam", "Indonesie", "Maleisie", "Singapore", "Korea", "Australie", "Nieuw-Zeeland", "Egypte", "Marokko"] },
+    { name: "Steden Nederland", words: ["Amsterdam", "Rotterdam", "Utrecht", "Eindhoven", "Groningen", "Maastricht", "Haarlem", "Leiden", "Nijmegen", "Arnhem", "Tilburg", "Breda", "Apeldoorn", "Amersfoort", "Almere", "Zwolle", "Enschede", "Delft", "Deventer", "Leeuwarden", "Alkmaar", "Dordrecht", "Hoorn", "Gouda", "Zaandam", "Helmond", "Venlo", "Roosendaal", "Heerlen", "Emmen", "Assen", "Middelburg", "Lelystad", "Purmerend", "Vlaardingen", "Schiedam", "Zoetermeer", "Alphen", "Hilversum", "Bussum"] },
+    { name: "Emoties", words: ["Blij", "Verdrietig", "Boos", "Bang", "Enthousiast", "Nerveus", "Trots", "Jaloers", "Verliefd", "Teleurgesteld", "Opgewonden", "Rustig", "Gestrest", "Gelukkig", "Eenzaam", "Verbaasd", "Gefrustreerd", "Tevreden", "Angstig", "Euforisch", "Melancholisch", "Hoopvol", "Wanhopig", "Schuldig", "Beschaamd", "Kwaad", "Geïrriteerd", "Opgelucht", "Overweldigd", "Apathisch", "Vrolijk", "Somber", "Ontspannen", "Gespannen", "Verlegen", "Zelfverzekerd", "Onzeker", "Optimistisch", "Pessimistisch", "Nostalgisch"] },
+    { name: "Insecten", words: ["Mier", "Bij", "Wesp", "Vlieg", "Mug", "Vlinder", "Kever", "Libel", "Sprinkhaan", "Mot", "Cicade", "Krekel", "Spin", "Duizendpoot", "Bidsprinkhaan", "Lieveheersbeestje", "Hommel", "Bromvlieg", "Oorworm", "Wandelende tak", "Mestkever", "Tor", "Vuurvlieg", "Kakkerlak", "Wants", "Bladluis", "Wolluis", "Schildluis", "Thrips", "Gaasvlieg", "Slak", "Naaktslak", "Huisjesslak", "Regenworm", "Bloedzuiger", "Zandvlo", "Vlo", "Luis", "Teek", "Mijt"] },
+    { name: "Ruimte", words: ["Zon", "Maan", "Ster", "Planeet", "Komeet", "Meteoor", "Asteroïde", "Satelliet", "Raket", "Ruimteschip", "Melkweg", "Nebula", "Zwart gat", "Supernova", "Universum", "Kosmos", "Sterrenstelsel", "Baan", "Kraater", "Eclipse", "Quasar", "Pulsar", "Supernova", "Witte dwerg", "Rode reus", "Neutronenster", "Exoplaneet", "Maan", "Maansverduistering", "Zonsverduistering", "Zonsopkomst", "Zonsondergang", "Sterrenbeeld", "Dierenriem", "Noorderlicht", "Zuiderlicht", "Ruimtestation", "Shuttle", "Capsule", "Lander"] },
+    { name: "Waterdieren", words: ["Vis", "Walvis", "Dolfijn", "Haai", "Octopus", "Inktvis", "Krab", "Kreeft", "Garnaal", "Zeester", "Zeehond", "Zeeleeuw", "Otter", "Bever", "Kwal", "Koraal", "Schildpad", "Rog", "Zalm", "Tonijn", "Paling", "Snoek", "Baars", "Karper", "Forel", "Brasem", "Haring", "Makreel", "Kabeljauw", "Wijting", "Schol", "Tong", "Tarbot", "Poon", "Zeeduivel", "Zeepaardje", "Zeeslang", "Orka", "Bruinvis", "Narwal"] },
+    { name: "Materialen", words: ["Hout", "Metaal", "Glas", "Plastic", "Steen", "Beton", "Cement", "Leer", "Stof", "Textiel", "Katoen", "Wol", "Zijde", "Linnen", "Papier", "Karton", "Rubber", "Latex", "Foam", "Schuim", "Keramiek", "Porselein", "Aardewerk", "Marmer", "Graniet", "Leisteen", "Baksteen", "Tegel", "IJzer", "Staal", "Koper", "Brons", "Aluminium", "Titanium", "Zilver", "Goud", "Platina", "Lood", "Tin", "Zink"] },
+    { name: "Dranken", words: ["Water", "Thee", "Koffie", "Melk", "Sap", "Frisdrank", "Cola", "Limonade", "Spa", "Bier", "Wijn", "Witte wijn", "Rode wijn", "Rose", "Champagne", "Prosecco", "Whisky", "Rum", "Vodka", "Gin", "Cognac", "Likeur", "Advocaat", "Amaretto", "Baileys", "Martini", "Mojito", "Sangria", "Smoothie", "Milkshake", "Chocolademelk", "Karnemelk", "Yoghurt", "Kwark", "Tonic", "Ginger ale", "Iced tea", "Cappuccino", "Espresso", "Latte"] },
+    { name: "Seizoenen en maanden", words: ["Lente", "Zomer", "Herfst", "Winter", "Januari", "Februari", "Maart", "April", "Mei", "Juni", "Juli", "Augustus", "September", "Oktober", "November", "December", "Voorjaar", "Nazomer", "Najaart", "Midwinter", "Vroege lente", "Late zomer", "Vroege herfst", "Late winter", "Hoogzomer", "Diep winter", "Lentekriebels", "Zomervakantie", "Herfststorm", "Winterkou", "Lentebloesem", "Zomerzon", "Herfstblad", "Winterijs", "Lentewind", "Zomerbries", "Herfstnevel", "Wintersneeuw", "Lenteregen", "Zomerhitte"] },
+    { name: "Stoffen en textiel", words: ["Katoen", "Wol", "Zijde", "Linnen", "Polyester", "Nylon", "Lycra", "Spandex", "Fluweel", "Velours", "Corduroy", "Denim", "Jeans", "Chiffon", "Organza", "Tule", "Kant", "Satijn", "Brokaat", "Jacquard", "Tricot", "Jersey", "Fleece", "Vilt", "Leder", "Suède", "Kunstleer", "Canvas", "Keper", "Taft", "Mousseline", "Crepe", "Damast", "Batist", "Popeline", "Oxford", "Chambray", "Gabardine", "Tweed", "Harris tweed"] },
+    { name: "Keukenapparaten", words: ["Oven", "Magnetron", "Koelkast", "Vriezer", "Vaatwasser", "Wasmachine", "Droger", "Kookplaat", "Gasfornuis", "Inductie", "Keramisch", "Afzuigkap", "Blender", "Mixer", "Staafmixer", "Keukenmachine", "Broodrooster", "Waterkoker", "Koffiezetapparaat", "Espressomachine", "Sapcentrifuge", "Slowjuicer", "Airfryer", "Frituurpan", "Rijstkoker", "Wok", "Steamer", "Stoomoven", "Combimagnetron", "Warmhoudlade", "Wijnkoeler", "IJsblokjesmachine", "Sodastream", "Eierkoker", "Pannenkoekenpan", "Grillplaat", "Contactgrill", "Raclette", "Fondue", "Chocoladefontein"] },
+    { name: "Computer en techniek", words: ["Computer", "Laptop", "Desktop", "Tablet", "Smartphone", "Telefoon", "Monitor", "Scherm", "Toetsenbord", "Muis", "Trackpad", "Printer", "Scanner", "Webcam", "Microfoon", "Headset", "Koptelefoon", "Speakers", "Router", "Modem", "Server", "Hardeschijf", "SSD", "USB", "Kabel", "Adapter", "Oplader", "Powerbank", "Processor", "CPU", "GPU", "RAM", "Geheugen", "Videokaart", "Moederbord", "Ventilator", "Koeling", "Behuizing", "Software", "Hardware"] }
+  ],
+  
+  uitdagend: [
+    { name: "Dingen die rollen", words: ["Bal", "Wiel", "Steen", "Munt", "Knikker", "Ton", "Ballon", "Ei", "Fles", "Blik", "Cilinder", "Pijp", "Ring", "Hoepel", "Trommel", "Vat", "Dobbelsteen", "Roller", "Kogel", "Kraal", "Bowlingbal", "Golfbal", "Tennisbal", "Voetbal", "Basketbal", "Volleybal", "Honkbal", "Softbal", "Cricketbal", "Rugbybal", "Biljartbal", "Snookerbal", "Petanquebal", "Jeu de boules", "Kegel", "Pin", "Kurk", "Wijnkurk", "Stop", "Dop", "Auto", "Fiets", "Motor", "Trein", "Skateboard", "Step", "Scooter", "Rolschaatsen", "Skeelers", "Kinderwagen"] },
+    { name: "Hebben vleugels", words: ["Vogel", "Vlinder", "Mug", "Bij", "Vlieg", "Libel", "Mot", "Wesp", "Kever", "Sprinkhaan", "Cicade", "Krekel", "Hommel", "Bromvlieg", "Vuurvlieg", "Kakkerlak", "Wants", "Bladluis", "Mestkever", "Tor", "Uil", "Arend", "Valk", "Gier", "Condor", "Albatros", "Kolibrie", "Papegaai", "Vleermuis", "Vliegende vis", "Vliegende eekhoorn", "Draak", "Engel", "Pegasus", "Griffioen", "Fee", "Cupido", "Vliegtuig", "Helikopter", "Zweefvliegtuig", "Havik", "Meeuw", "Duif", "Zwaan", "Gans", "Eend", "Kip", "Fazant", "Patrijs", "Kalkoen"] },
+    { name: "Groeien uit de grond", words: ["Boom", "Bloem", "Gras", "Plant", "Struik", "Mos", "Paddenstoel", "Varens", "Klimop", "Heide", "Alg", "Riet", "Bamboe", "Cactus", "Palm", "Sedum", "Hortensia", "Rododendron", "Azalea", "Conifeer", "Groente", "Fruit", "Graan", "Tarwe", "Gerst", "Haver", "Rogge", "Mais", "Rijst", "Aardappel", "Wortel", "Ui", "Knoflook", "Prei", "Asperge", "Tulp", "Narcis", "Hyacint", "Krokus", "Sneeuwklokje", "Roos", "Zonnebloem", "Dahlia", "Lelie", "Iris", "Orchidee", "Pioen", "Viool", "Margiet", "Klaproos"] },
+    { name: "Kunnen smelten", words: ["IJs", "Boter", "Chocola", "Kaars", "Sneeuw", "Vet", "Kaas", "Was", "Suiker", "Zout", "Glas", "Metaal", "Lood", "Tin", "Plastic", "Hars", "Lijm", "Zeep", "Honing", "IJzer", "Staal", "Koper", "Brons", "Zilver", "Goud", "Aluminium", "Zink", "Kwik", "Ijs", "Gletsjer", "IJskap", "IJsberg", "Hagel", "IJzel", "Rijp", "Vorst", "Bevroren", "Roomijs", "Sorbet", "IJsco", "Margarine", "Gelatine", "Agar", "Gelei", "Jam", "Confituur", "Stroop", "Siroop", "Fondant", "Marshmallow"] },
+    { name: "Zijn doorzichtig", words: ["Glas", "Water", "Lucht", "Plastic", "Folie", "Zeep", "Kristal", "Kwarts", "Diamant", "IJs", "Cellofaan", "Perspex", "Vinyl", "Gel", "Jelly", "Slime", "Glycerine", "Alcohol", "Olie", "Vloeistof", "Zeepbel", "Bubble", "Glazen bol", "Aquarium", "Venster", "Ruit", "Lens", "Bril", "Contactlens", "Microscoop", "Telescoop", "Vergrootglas", "Prisma", "Spion", "Vitrine", "Stolp", "Klok", "Thermometer", "Barometer", "Weerstation", "Fles", "Pot", "Kom", "Schaal", "Vaas", "Glas", "Beker", "Karaf", "Kroes", "Flacon"] },
+    { name: "Maken geluid", words: ["Bel", "Fluit", "Trom", "Radio", "Sirene", "Telefoon", "Klok", "Vogel", "Motor", "Wind", "Alarm", "Hoorn", "Gong", "Snaar", "Drum", "Stem", "Echo", "Donder", "Claxon", "Bliksem", "Rasp", "Zaag", "Boor", "Hamer", "Deurbel", "Wekker", "Timer", "Pieper", "Zoemer", "Blieper", "Toeter", "Scheepshoorn", "Misthoorn", "Noodhoorn", "Brandmelder", "Rookmelder", "Alarmsysteem", "Microfoon", "Speaker", "Luidspreker", "Hond", "Kat", "Koe", "Varken", "Schaap", "Leeuw", "Tijger", "Olifant", "Aap", "Papegaai"] },
+    { name: "Zijn elektrisch", words: ["Lamp", "Radio", "Computer", "Telefoon", "Koelkast", "Wasmachine", "Stofzuiger", "Droger", "Oven", "Magnetron", "Televisie", "Mixer", "Blender", "Waterkoker", "Broodrooster", "Föhn", "Scheerapparaat", "Tandenborstel", "Ventilator", "Airco", "Verwarming", "Radiator", "Kachel", "Grill", "Barbecue", "Frituurpan", "Rijstkoker", "Slowcooker", "Multicooker", "Keukenmachine", "Vaatwasser", "Centrifuge", "Wasdroger", "Strijkijzer", "Naaimachine", "Boormachine", "Cirkelzaag", "Decoupeerzaag", "Slijpmachine", "Lasapparaat"] },
+    { name: "Kunnen branden", words: ["Hout", "Papier", "Kaars", "Benzine", "Lucifer", "Krant", "Doek", "Karton", "Stro", "Hooi", "Vuur", "Alcohol", "Gas", "Olie", "Plastic", "Rubber", "Verf", "Lak", "Textiel", "Vilt", "Katoen", "Wol", "Zijde", "Linnen", "Leer", "Suède", "Kurk", "Riet", "Bamboe", "Rotting", "Touw", "Koord", "Lint", "Band", "Boek", "Tijdschrift", "Brief", "Aansteker", "Fakkel", "Toorts"] },
+    { name: "Zijn heet", words: ["Vuur", "Zon", "Oven", "Kachel", "Thee", "Koffie", "Soep", "Lava", "Stoom", "Radiator", "Boiler", "Grill", "Barbecue", "Waterkoker", "Strijkijzer", "Föhn", "Gloeikool", "Vlam", "Hete lucht", "Hittebron", "Sauna", "Stoombad", "Hammam", "Jacuzzi", "Whirlpool", "Thermaal bad", "Warmwaterbron", "Geiser", "Hete bron", "Vulkaan", "Magma", "Krater", "Gloeiende kolen", "Sintels", "As", "Haard", "Open haard", "Fornuis", "Gasfornuis", "Kampvuur"] },
+    { name: "Zijn koud", words: ["IJs", "Sneeuw", "Vriezer", "Koelkast", "Winter", "Poolgebied", "Gletsjer", "IJsblokje", "Frisdrank", "Sorbet", "Noordpool", "Zuidpool", "Vorst", "Hagel", "IJzel", "Poolwind", "Koelte", "Winterkou", "IJsschots", "IJskap", "Sneeuwpop", "Sneeuwbal", "Sneeuwvlok", "IJspegel", "Bevroren meer", "IJsbaan", "Schaatsbaan", "Koelhuis", "Vrieskist", "Diepvries", "Koel", "Fris", "Kil", "Guur", "Ijzig", "Bibberen", "Rillen", "Blauw", "Bevroren", "Ijskoud"] },
+    { name: "Zijn zacht", words: ["Kussen", "Knuffel", "Vacht", "Wol", "Zijde", "Fluweel", "Pluche", "Watten", "Dons", "Katoen", "Veer", "Schuim", "Wolkje", "Mos", "Tapijt", "Deken", "Velours", "Fleece", "Bed", "Matras", "Dekbed", "Hoofdkussen", "Beddengoed", "Lakens", "Slopen", "Sprei", "Plaid", "Teddy", "Teddy beer", "Pluchen dier", "Fluffy", "Zacht", "Fluffy", "Donzig", "Aangenaam", "Comfortabel", "Behaaglijk", "Knus", "Gezellig", "Warm"] },
+    { name: "Zijn hard", words: ["Steen", "Metaal", "Diamant", "Hout", "Beton", "IJzer", "Staal", "Graniet", "Marmer", "Glas", "Porselein", "Aardewerk", "Keramiek", "Rots", "Kei", "Kristal", "Cement", "Asfalt", "Baksteen", "Tegel", "Leisteen", "Kwartsiet", "Basalt", "Vulkanisch gesteente", "Klei", "Terra cotta", "Terracotta", "Beton", "Gewapend beton", "Betonblok", "Betonplaat", "Straatsteen", "Klinker", "Betontegel", "Stoeptegel", "Vloertegel", "Wandtegel", "Dakpan", "Daktegel", "Leien dak"] },
+    { name: "Kunnen zweven", words: ["Ballon", "Vogel", "Vliegtuig", "Helikopter", "Drone", "Wolk", "Rook", "Stof", "Veer", "Zeepbel", "Zeppelin", "Parachute", "Zweefvliegtuig", "Vlinder", "Libel", "Vlieg", "Mug", "Blad", "Papier", "Balloon", "Luchtballon", "Heteluchtballon", "Heliumballon", "Heli", "Helikopter", "Gyrocopter", "Autogyro", "Deltavlieger", "Hangglider", "Paraglider", "Parapente", "Valscherm", "Parachutist", "Skydiver", "Basejumper", "Wingsuit", "Vleugelpak", "Jetpack", "Raket", "Spaceshuttle"] },
+    { name: "Zijn rond", words: ["Bal", "Cirkel", "Munt", "Wiel", "Ring", "Hoepel", "Planeet", "Bol", "Kogel", "Knikker", "Zeepbel", "Knoop", "Kraal", "Parel", "Appel", "Sinaasappel", "Ballon", "Globe", "Oog", "Maan", "Aarde", "Mars", "Venus", "Jupiter", "Saturnus", "Uranus", "Neptunus", "Pluto", "Mercurius", "Ster", "Zon", "Volle maan", "Halve maan", "Nieuwe maan", "Eclips", "Maansverduistering", "Zonsverduistering", "Bord", "Schaal", "Kom"] },
+    { name: "Zijn vierkant", words: ["Doos", "Blok", "Tegel", "Raam", "Schilderij", "Telefoon", "Tablet", "Boek", "Kaart", "Tafel", "Postzegel", "Sticker", "Kaartje", "Chocola", "Tegeltje", "Steen", "Baksteen", "Kubus", "Box", "Frame", "Lijst", "Fotolijst", "Schilderijlijst", "Spiegellijst", "Raamkozijn", "Deurkozijn", "Paneel", "Wandpaneel", "Dakpaneel", "Zonnepaneel", "Grindtegel", "Terrastegel", "Stoeptegel", "Vloertegel", "Wandtegel", "Plafondtegel", "Mozaïek", "Legoblok", "Bouwblok", "Kubusblok"] },
+    { name: "Hebben wielen", words: ["Auto", "Fiets", "Motor", "Vrachtwagen", "Bus", "Trein", "Tram", "Rolstoel", "Kinderwagen", "Winkelwagen", "Koffer", "Trolley", "Skateboard", "Rolschaatsen", "Skeelers", "Step", "Kruiwagen", "Scootmobiel", "Segway", "Hoverboard", "Grasmaaier", "Maaimachine", "Trekker", "Quad", "Kart", "Gokart", "Raceauto", "Formule 1", "Rally auto", "Offroad", "Monstertruck", "Pickup", "SUV", "Mountainbike", "Racefiets", "Bakfiets", "Tandem", "Driewieler", "Loopfiets", "Ligfiets"] },
+    { name: "Zijn oranje", words: ["Wortel", "Pompoen", "Sinaasappel", "Mandarijn", "Abrikoos", "Perzik", "Nectarine", "Papaja", "Mango", "Cantaloupe meloen", "Oranje paprika", "Zoete aardappel", "Oranje", "Oranje verf", "Oranje kleur", "Oranje stift", "Oranje marker", "Oranje pen", "Oranje potlood", "Oranje krijt", "Koningsdag", "Oranje supporter", "Oranje trui", "Oranje shirt", "Oranje vlag", "Oranje lint", "Oranje ballon", "Oranje licht", "Verkeerslicht", "Waarschuwingslicht", "Oranje lampje", "Zonsondergang", "Zonsopgang", "Herfstblad", "Esdoornblad", "Eikblad", "Beukenblad", "Goudsvis", "Clownvis", "Tijger"] },
+    { name: "Komen uit water", words: ["Vis", "Walvis", "Dolfijn", "Zeehond", "Otter", "Bever", "Kikker", "Pad", "Salamander", "Krokodil", "Alligator", "Kaaimt", "Schildpad", "Zeeschildpad", "Paling", "Octopus", "Inktvis", "Krab", "Kreeft", "Garnaal", "Zeester", "Kwal", "Koraal", "Spons", "Mossel", "Oester", "Kokkels", "Schelp", "Slak", "Zeeslak", "Nautilus", "Zeekomkommer", "Zeeappel", "Zee-egel", "Zeeanemoon", "Poliep", "Watervlo", "Larve", "Kikkerdril", "Mug larve"] },
+    { name: "Zijn groen", words: ["Gras", "Blad", "Boom", "Plant", "Struik", "Klimop", "Mos", "Alg", "Kool", "Broccoli", "Sla", "Spinazie", "Prei", "Komkommer", "Courgette", "Paprika", "Erwt", "Boon", "Avocado", "Kiwi", "Limoen", "Druif", "Appel", "Peer", "Groene thee", "Groen licht", "Verkeerslicht", "Groene verf", "Groene kleur", "Groene stift", "Groene pen", "Groene marker", "Smaragd", "Jade", "Malachiet", "Peridot", "Olivijn", "Groene steen", "Grasmat", "Gazon"] }
+  ]
+};
+
+const DISTRACTORS = {
+  dubbelzinnig: ["Tijd", "Ruimte", "Licht", "Schaduw", "Echo", "Spiegeling", "Beweging", "Stilstand", "Begin", "Einde", "Cirkel", "Lijn", "Punt", "Vlak", "Diepte", "Hoogte", "Breedte", "Lengte", "Massa", "Volume", "Druk", "Spanning", "Kracht", "Snelheid", "Richting", "Positie", "Locatie", "Moment", "Duur", "Tempo", "Ritme", "Harmonie", "Contrast", "Balans", "Symmetrie", "Patroon", "Structuur", "Vorm", "Kleur", "Textuur", "Middeleeuwen", "Renaissance", "Barok", "Romantiek", "Vrijheid", "Democratie", "Revolutie", "Evolutie", "Traditie", "Cultuur", "Beschaving", "Maatschappij", "Gemeenschap", "Solidariteit", "Identiteit", "Diversiteit", "Conflict", "Vrede", "Oorlog", "Seizoen", "Klimaat", "Natuur", "Landschap", "Horizon", "Perspectief", "Atmosfeer", "Warmte", "Koude", "Vochtigheid", "Droogte", "Glans", "Matte", "Transparantie", "Opaciteit", "Textiel", "Materiaal", "Substantie", "Essentie", "Kern", "Schil", "Laag", "Oppervlak", "Binnenste", "Buitenste", "Grens", "Overgang", "Helikopter", "Ambulance", "Piano", "Gitaar", "Koffie", "Brood", "Appel", "Tomaat", "Stoel", "Lamp", "Ring", "Schoen", "Shirt", "Boek", "Pen", "Glas", "Vork", "Mes", "Bord", "Kom", "Pan", "Oven", "Koelkast", "Auto", "Fiets", "Trein", "Boot", "Vliegtuig", "Hond", "Kat", "Paard", "Koe", "Varken", "Vogel", "Vis", "Bloem", "Roos", "Tulp"],
+  ultralastig: ["Beweging", "Verandering", "Overgang", "Ontwikkeling", "Proces", "Cyclus", "Fase", "Stadium", "Periode", "Moment", "Tijdstip", "Duur", "Tempo", "Snelheid", "Richting", "Positie", "Locatie", "Plaats", "Ruimte", "Gebied", "Zone", "Sector", "Vlak", "Dimensie", "Niveau", "Laag", "Structuur", "Patroon", "Vorm", "Figuur", "Beeld", "Symbool", "Teken", "Signaal", "Bericht", "Informatie", "Data", "Kennis", "Begrip", "Inzicht", "Visie", "Perspectief", "Standpunt", "Opvatting", "Mening", "Gedachte", "Idee", "Concept", "Theorie", "Model", "Middeleeuwen", "Oudheid", "Moderne tijd", "Tijdperk", "Eeuwwisseling", "Beschaving", "Imperium", "Koninkrijk", "Republiek", "Democratie", "Aristocratie", "Monarchie", "Revolutie", "Reformatie", "Verlichting", "Industrialisatie", "Globalisering", "Digitalisering", "Transformatie", "Innovatie", "Traditie", "Erfgoed", "Cultuur", "Kunst", "Wetenschap", "Filosofie", "Religie", "Spiritualiteit", "Materialisme", "Idealisme", "Pragmatisme", "Rationalisme", "Empirisme", "Scepticisme", "Dogmatisme", "Relativisme", "Absolutisme", "Pluralisme", "Universalisme", "Particulier", "Algemeen", "Specifiek", "Abstract", "Concreet", "Theoretisch", "Praktisch", "Rationeel", "Emotioneel", "Intuïtief", "Analytisch", "Synthetisch", "Inductief", "Deductief", "Metamorfose", "Transformatie", "Mutatie", "Adaptatie", "Selectie", "Variatie", "Diversificatie", "Specialisatie", "Generalisatie", "Integratie", "Differentiatie", "Synthese", "Analyse", "Decompositie", "Compositie", "Aggregatie", "Segregatie", "Cohesie", "Adhesie", "Fusie", "Fissie", "Condensatie", "Evaporatie", "Sublimatie", "Kristallisatie", "Solidificatie", "Liquefactie", "Ionisatie", "Neutralisatie", "Oxidatie", "Reductie", "Polymerisatie", "Hydrolyse", "Elektrolyse", "Catalyse", "Fermentatie"],
+  makkelijk: ["Zon", "Maan", "Ster", "Wolk", "Water", "Vuur", "Berg", "Dal", "Rivier", "Zee", "Steen", "Zand", "Lucht", "Rots", "Veld", "Bos", "Strand", "Duin", "Hemel", "Aarde", "Wolken", "Wind", "Regen", "Sneeuw", "Blad", "Tak", "Wortel", "Pad", "Weg", "Brug", "Poort", "Deur", "Raam", "Muur", "Dak", "Vlakte", "Heuvel", "Klif", "Rotswand", "Grot", "Middeleeuwen", "Kasteel", "Ridder", "Koningin", "Koning", "Prins", "Prinses", "Draak", "Elfje", "Fee", "Tovenaar", "Heks", "Sprookje", "Avontuur", "Reis", "Tocht", "Expeditie", "Ontdekking", "Mysterie", "Geheim", "Schat", "Kaart", "Kompas", "Telescoop", "Verrekijker", "Microscoop", "Experiment", "Laboratorium", "Onderzoek", "Studie", "Wetenschap", "Technologie", "Machine", "Robot", "Computer", "Internet", "Netwerk", "Verbinding", "Communicatie", "Bericht", "Brief", "Pakket", "Cadeau", "Verrassing", "Feest", "Verjaardag", "Vakantie", "Uitje", "Pretpark", "Speeltuin", "Zandbak", "Schommel", "Wipkip", "Draaimolen", "Trampoline", "Piano", "Gitaar", "Trompet", "Fluit", "Trommel", "Viool", "Saxofoon", "Accordeon", "Banjo", "Harp", "Brood", "Kaas", "Boter", "Melk", "Ei", "Vlees", "Worst", "Ham", "Spek", "Chocola", "Snoep", "Koek", "Taart", "IJs", "Pudding", "Yoghurt", "Appel", "Peer", "Banaan", "Sinaasappel", "Citroen", "Druif", "Kers", "Aardbei", "Framboos", "Braam", "Blauwe bes", "Tomaat", "Komkommer", "Paprika", "Ui", "Knoflook", "Wortel", "Aardappel", "Sla", "Spinazie", "Broccoli"],
+  normaal: ["Bank", "Zee", "Water", "Vuur", "Lucht", "Aarde", "Steen", "Boom", "Bloem", "Blad", "Tak", "Wortel", "Pad", "Weg", "Brug", "Muur", "Deur", "Raam", "Grond", "Laag", "Hoogte", "Breedte", "Diepte", "Afstand", "Richting", "Plaats", "Ruimte", "Tijd", "Duur", "Moment", "Periode", "Fase", "Stap", "Niveau", "Graad", "Punt", "Lijn", "Vlak", "Volume", "Massa", "Middeleeuwen", "Renaissance", "Barok", "Gotiek", "Romaans", "Klassiek", "Modern", "Contemporary", "Vintage", "Antiek", "Retro", "Nostalgisch", "Historisch", "Archeologisch", "Prehistorisch", "Primitief", "Traditioneel", "Cultureel", "Sociaal", "Economisch", "Politiek", "Juridisch", "Filosofisch", "Ethisch", "Moreel", "Religieus", "Spiritueel", "Materieel", "Fysiek", "Chemisch", "Biologisch", "Geologisch", "Astronomisch", "Kosmisch", "Universeel", "Globaal", "Lokaal", "Regionaal", "Nationaal", "Internationaal", "Continentaal", "Systeem", "Netwerk", "Verbinding", "Koppeling", "Schakel", "Link", "Relatie", "Verhouding", "Proportie", "Schaal", "Formaat", "Omvang", "Reikwijdte", "Bestek", "Kader", "Piano", "Gitaar", "Viool", "Drum", "Fluit", "Saxofoon", "Trompet", "Klarinet", "Cello", "Contrabas", "Tafel", "Stoel", "Bank", "Kast", "Bed", "Lamp", "Bureau", "Sofa", "Fauteuil", "Kruk", "Leeuw", "Tijger", "Olifant", "Giraf", "Zebra", "Kangoeroe", "Panda", "Beer", "Wolf", "Vos", "Hert", "Eland", "Kameel", "Neushoorn", "Nijlpaard", "Krokodil", "Alligator", "Schildpad", "Slang", "Hagedis", "Salamander", "Kikker", "Pad"],
+  uitdagend: ["Tijd", "Ruimte", "Energie", "Kracht", "Druk", "Gewicht", "Snelheid", "Richting", "Plaats", "Moment", "Punt", "Lijn", "Vlak", "Hoek", "Rand", "Kern", "Zone", "Veld", "Straal", "Boog", "Sfeer", "Gebied", "Domein", "Context", "Dimensie", "Aspecten", "Factor", "Element", "Component", "Structuur", "Patroon", "Systeem", "Proces", "Methode", "Techniek", "Principe", "Regel", "Norm", "Waarde", "Concept", "Middeleeuwen", "Feodalisme", "Leenstelsel", "Gilden", "Kruistochten", "Inquisitie", "Pest", "Hongersnood", "Oorlog", "Vrede", "Verdrag", "Alliantie", "Coalitie", "Liga", "Unie", "Federatie", "Confederatie", "Bondgenootschap", "Partnerschap", "Samenwerking", "Competitie", "Rivaliteit", "Conflict", "Crisis", "Chaos", "Orde", "Stabiliteit", "Evenwicht", "Harmonie", "Disharmonie", "Contradictie", "Paradox", "Dilemma", "Probleem", "Vraagstuk", "Uitdaging", "Hindernis", "Barrière", "Drempel", "Limiet", "Grens", "Horizon", "Perspectief", "Visie", "Missie", "Doel", "Ambitie", "Aspiratie", "Verwachting", "Hoop", "Droom", "Fantasie", "Illusie", "Realiteit", "Werkelijkheid", "Verbeelding", "Creatie", "Innovatie", "Ontwerp", "Architectuur", "Sculptuur", "Schilderkunst", "Muziek", "Dans", "Theater", "Poëzie", "Literatuur", "Cinema", "Fotografie", "Mode", "Design", "Keramiek", "Glaskunst", "Textielkunst", "Beeldhouwkunst", "Grafiek", "Illustratie", "Kalligrafie", "Mozaïek", "Fresco", "Installatie", "Performance", "Videokunst", "Digitale kunst", "Street art", "Land art", "Conceptuele kunst", "Minimalisme", "Expressionisme", "Impressionisme", "Surrealisme", "Kubisme", "Abstractie", "Realisme", "Naturalisme", "Symbolisme", "Romantisme", "Classicisme", "Modernisme", "Postmodernisme"]
+};
+
+const COLORS = ["bg-rose-200", "bg-sky-200", "bg-amber-200", "bg-emerald-200"];
+
+// Achtergrond componenten per moeilijkheidsgraad
+const BackgroundPattern = ({ difficulty }) => {
+  const backgrounds = {
+    dubbelzinnig: (
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-10 left-20 w-[500px] h-[500px] bg-rose-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+        <div className="absolute top-40 right-10 w-[600px] h-[600px] bg-orange-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-10 left-1/3 w-[500px] h-[500px] bg-amber-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+        <div className="absolute top-1/2 right-1/4 w-[400px] h-[400px] bg-pink-300/30 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-6000"></div>
+      </div>
+    ),
+    ultralastig: (
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-20 left-10 w-[600px] h-[600px] bg-purple-400/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+        <div className="absolute top-60 right-20 w-[500px] h-[500px] bg-red-400/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-20 left-1/4 w-[550px] h-[550px] bg-pink-400/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+        <div className="absolute top-1/3 right-1/3 w-[450px] h-[450px] bg-fuchsia-400/30 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-6000"></div>
+      </div>
+    ),
+    makkelijk: (
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-32 left-24 w-[500px] h-[500px] bg-sky-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+        <div className="absolute top-20 right-32 w-[600px] h-[600px] bg-cyan-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-10 left-1/2 w-[500px] h-[500px] bg-blue-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+      </div>
+    ),
+    normaal: (
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-20 left-10 w-[500px] h-[500px] bg-indigo-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+        <div className="absolute top-40 right-20 w-[600px] h-[600px] bg-violet-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-20 left-1/3 w-[500px] h-[500px] bg-purple-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+      </div>
+    ),
+    uitdagend: (
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-16 left-16 w-[550px] h-[550px] bg-purple-400/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+        <div className="absolute top-32 right-16 w-[600px] h-[600px] bg-indigo-400/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-16 left-1/4 w-[500px] h-[500px] bg-violet-400/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+      </div>
+    ),
+    custom: (
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-24 left-20 w-[500px] h-[500px] bg-pink-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+        <div className="absolute top-40 right-24 w-[550px] h-[550px] bg-orange-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-10 left-1/3 w-[500px] h-[500px] bg-rose-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+      </div>
+    ),
+    survival: (
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-20 left-16 w-[550px] h-[550px] bg-green-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+        <div className="absolute top-48 right-20 w-[600px] h-[600px] bg-teal-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-16 left-1/3 w-[500px] h-[500px] bg-emerald-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+      </div>
+    ),
+    multiplayer: (
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-20 left-20 w-[500px] h-[500px] bg-violet-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+        <div className="absolute top-40 right-16 w-[600px] h-[600px] bg-fuchsia-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-20 left-1/4 w-[550px] h-[550px] bg-purple-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+      </div>
+    ),
+    default: (
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-20 left-10 w-96 h-96 bg-blue-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+        <div className="absolute top-40 right-20 w-[500px] h-[500px] bg-indigo-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+        <div className="absolute -bottom-20 left-1/3 w-96 h-96 bg-purple-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+      </div>
+    )
+  };
+
+  return backgrounds[difficulty] || backgrounds.default;
+};
+
+const ConnectionGame = () => {
+  const [difficulty, setDifficulty] = useState(null);
+  const [currentPuzzle, setCurrentPuzzle] = useState(null);
+  const [words, setWords] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [solved, setSolved] = useState([]);
+  const [hintsUsed, setHintsUsed] = useState(0);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showCustomSettings, setShowCustomSettings] = useState(false);
+  const [customSettings, setCustomSettings] = useState({
+    groups: 4,
+    wordsPerGroup: 4,
+    distractors: 8,
+    wordLength: 'gemengd',
+    timer: 0,
+    timerEnabled: false
+  });
+  const [timeLeft, setTimeLeft] = useState(0);
+  const [timerActive, setTimerActive] = useState(false);
+  const [showGiveUp, setShowGiveUp] = useState(false);
+  const [lives, setLives] = useState(5);
+  const [survivalScore, setSurvivalScore] = useState(0);
+  const [gameOver, setGameOver] = useState(false);
+  const [highScore, setHighScore] = useState(0);
+  const [showMultiplayerMenu, setShowMultiplayerMenu] = useState(false);
+  const [multiplayerMode, setMultiplayerMode] = useState(null);
+  const [hotSeatPlayers, setHotSeatPlayers] = useState([
+    { name: 'Speler 1', score: 0 },
+    { name: 'Speler 2', score: 0 }
+  ]);
+  const [currentPlayer, setCurrentPlayer] = useState(0);
+  const [challengeCode, setChallengeCode] = useState('');
+  const [startTime, setStartTime] = useState(null);
+  const [endTime, setEndTime] = useState(null);
+  const [showHotSeatSettings, setShowHotSeatSettings] = useState(false);
+  const [hotSeatSettings, setHotSeatSettings] = useState({
+    turnTimeLimit: 0, // 0 = geen limiet
+    winningScore: 10,
+    numberOfPlayers: 2,
+    difficulty: 'normaal'
+  });
+  const [turnTimeLeft, setTurnTimeLeft] = useState(0);
+  const [turnTimerActive, setTurnTimerActive] = useState(false);
+
+  // Simpele seeded random functie
+  const seededRandom = (seed) => {
+    let value = seed;
+    return () => {
+      value = (value * 9301 + 49297) % 233280;
+      return value / 233280;
+    };
+  };
+
+  const getRandomItems = (arr, count) => {
+    const shuffled = [...arr].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, count);
+  };
+
+  const getSeededRandomItems = (arr, count, rng) => {
+    const shuffled = [...arr].sort(() => rng() - 0.5);
+    return shuffled.slice(0, count);
+  };
+
+  const generatePuzzleFromSeed = (seedCode) => {
+    // Converteer code naar seed nummer
+    let seed = 0;
+    for (let i = 0; i < seedCode.length; i++) {
+      seed += seedCode.charCodeAt(i) * (i + 1);
+    }
+    
+    const rng = seededRandom(seed);
+    const categories = WORD_BANK['normaal'];
+    
+    const numGroups = 4;
+    const wordsPerGroup = 4;
+    const numDistractors = 8;
+    
+    const selectedCategories = getSeededRandomItems(categories, numGroups, rng);
+    
+    // Verzamel gebruikte woorden
+    const usedWords = new Set();
+    
+    const groups = selectedCategories.map((category, index) => {
+      const selectedWords = getSeededRandomItems(category.words, wordsPerGroup, rng);
+      selectedWords.forEach(w => usedWords.add(w));
+      return {
+        name: category.name,
+        words: selectedWords,
+        color: COLORS[index % COLORS.length]
+      };
+    });
+    
+    // Verzamel woorden uit NIET-geselecteerde categorieën
+    const notSelectedCategories = categories.filter(cat => !selectedCategories.includes(cat));
+    const categoryDistractors = [];
+    notSelectedCategories.forEach(cat => {
+      categoryDistractors.push(...cat.words);
+    });
+    
+    const allPossibleDistractors = [...DISTRACTORS['normaal'], ...categoryDistractors].filter(w => !usedWords.has(w));
+    const distractors = getSeededRandomItems(allPossibleDistractors, numDistractors, rng);
+    
+    return { groups, distractors };
+  };
+
+  const generatePuzzle = (level, settings = null) => {
+    const categories = WORD_BANK[level];
+    
+    // Dubbelzinnig modus: woorden kunnen in meerdere groepen voorkomen!
+    if (level === 'dubbelzinnig') {
+      const numGroups = 4;
+      const wordsPerGroup = 4;
+      const numDistractors = 8;
+      
+      const selectedCategories = getRandomItems(categories, numGroups);
+      
+      // Verzamel alle gebruikte woorden om duplicaten te voorkomen
+      const usedWords = new Set();
+      
+      const groups = selectedCategories.map((category, index) => {
+        // Filter woorden die al gebruikt zijn
+        const availableWords = category.words.filter(w => !usedWords.has(w));
+        const selectedWords = getRandomItems(availableWords, wordsPerGroup);
+        
+        // Markeer deze woorden als gebruikt
+        selectedWords.forEach(w => usedWords.add(w));
+        
+        return {
+          name: category.name,
+          words: selectedWords,
+          color: COLORS[index % COLORS.length]
+        };
+      });
+      
+      // Verzamel woorden uit NIET-geselecteerde categorieën als afleidingen
+      const notSelectedCategories = categories.filter(cat => !selectedCategories.includes(cat));
+      const categoryDistractors = [];
+      notSelectedCategories.forEach(cat => {
+        categoryDistractors.push(...cat.words);
+      });
+      
+      // Combineer standaard afleidingen met woorden uit andere categorieën
+      const allPossibleDistractors = [...DISTRACTORS[level], ...categoryDistractors].filter(w => !usedWords.has(w));
+      const distractors = getRandomItems(allPossibleDistractors, numDistractors);
+      
+      return { groups, distractors };
+    }
+    
+    // Ultra lastig modus heeft speciale settings
+    if (level === 'ultralastig') {
+      const numGroups = 6;
+      const wordsPerGroup = 6;
+      const numDistractors = 24;
+      
+      const selectedCategories = getRandomItems(categories, numGroups);
+      
+      // Verzamel gebruikte woorden
+      const usedWords = new Set();
+      
+      const groups = selectedCategories.map((category, index) => {
+        const selectedWords = getRandomItems(category.words, wordsPerGroup);
+        selectedWords.forEach(w => usedWords.add(w));
+        return {
+          name: category.name,
+          words: selectedWords,
+          color: COLORS[index % COLORS.length]
+        };
+      });
+      
+      // Verzamel woorden uit NIET-geselecteerde categorieën
+      const notSelectedCategories = categories.filter(cat => !selectedCategories.includes(cat));
+      const categoryDistractors = [];
+      notSelectedCategories.forEach(cat => {
+        categoryDistractors.push(...cat.words);
+      });
+      
+      const allPossibleDistractors = [...DISTRACTORS[level], ...categoryDistractors].filter(w => !usedWords.has(w));
+      const distractors = getRandomItems(allPossibleDistractors, numDistractors);
+      
+      return { groups, distractors };
+    }
+    
+    // Standaard logica voor andere moeilijkheden
+    const numGroups = settings ? settings.groups : 4;
+    const wordsPerGroup = settings ? settings.wordsPerGroup : 4;
+    const numDistractors = settings ? settings.distractors : 8;
+    const wordLengthPref = settings ? settings.wordLength : 'gemengd';
+    
+    const selectedCategories = getRandomItems(categories, numGroups);
+    
+    // Verzamel gebruikte woorden
+    const usedWords = new Set();
+    
+    const groups = selectedCategories.map((category, index) => {
+      let availableWords = [...category.words];
+      
+      // Filter op woordlengte indien nodig
+      if (wordLengthPref === 'kort') {
+        availableWords = availableWords.filter(w => w.length <= 6);
+      } else if (wordLengthPref === 'lang') {
+        availableWords = availableWords.filter(w => w.length > 6);
+      }
+      
+      // Als niet genoeg woorden na filtering, gebruik alle woorden
+      if (availableWords.length < wordsPerGroup) {
+        availableWords = [...category.words];
+      }
+      
+      const selectedWords = getRandomItems(availableWords, wordsPerGroup);
+      selectedWords.forEach(w => usedWords.add(w));
+      
+      return {
+        name: category.name,
+        words: selectedWords,
+        color: COLORS[index % COLORS.length]
+      };
+    });
+    
+    // Verzamel woorden uit NIET-geselecteerde categorieën
+    const notSelectedCategories = categories.filter(cat => !selectedCategories.includes(cat));
+    const categoryDistractors = [];
+    notSelectedCategories.forEach(cat => {
+      categoryDistractors.push(...cat.words);
+    });
+    
+    const allPossibleDistractors = [...DISTRACTORS[level], ...categoryDistractors].filter(w => !usedWords.has(w));
+    const distractors = getRandomItems(allPossibleDistractors, numDistractors);
+    
+    return { groups, distractors };
+  };
+
+  const startNewPuzzle = (level, settings = null, seedCode = null) => {
+    const puzzle = seedCode ? generatePuzzleFromSeed(seedCode) : generatePuzzle(level, settings);
+    setCurrentPuzzle(puzzle);
+    
+    const allWords = [];
+    puzzle.groups.forEach(group => {
+      group.words.forEach(word => {
+        allWords.push({ word, group: group.name, color: group.color, index: allWords.length });
+      });
+    });
+    puzzle.distractors.forEach(word => {
+      allWords.push({ word, group: null, color: null, index: allWords.length });
+    });
+    
+    for (let i = allWords.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [allWords[i], allWords[j]] = [allWords[j], allWords[i]];
+    }
+    
+    setWords(allWords);
+    setSelected([]);
+    setSolved([]);
+    setHintsUsed(0);
+    setShowSuccess(false);
+    setShowGiveUp(false);
+    setGameOver(false);
+    
+    // Start timer voor Time Trial
+    if (multiplayerMode === 'timetrial') {
+      setStartTime(Date.now());
+      setEndTime(null);
+    }
+    
+    // Voor survival en multiplayer: gebruik normaal niveau (behalve als het al survival/multiplayer difficulty is)
+    if (level !== 'survival' && difficulty !== 'survival' && !multiplayerMode) {
+      setLives(5);
+      setSurvivalScore(0);
+    }
+    
+    if (settings && settings.timerEnabled && settings.timer > 0) {
+      setTimeLeft(settings.timer * 60);
+      setTimerActive(true);
+    } else {
+      setTimeLeft(0);
+      setTimerActive(false);
+    }
+  };
+
+  const handleDifficultySelect = (level) => {
+    setDifficulty(level);
+    setMultiplayerMode(null);
+    setChallengeCode('');
+    setStartTime(null);
+    setEndTime(null);
+    setHotSeatPlayers([
+      { name: 'Speler 1', score: 0 },
+      { name: 'Speler 2', score: 0 }
+    ]);
+    setCurrentPlayer(0);
+    setShowMultiplayerMenu(false);
+    
+    if (level === 'custom') {
+      setShowCustomSettings(true);
+    } else if (level === 'survival') {
+      // Survival gebruikt normaal niveau met alle afleidingen
+      startNewPuzzle('normaal');
+    } else if (level === 'multiplayer') {
+      setShowMultiplayerMenu(true);
+    } else {
+      startNewPuzzle(level);
+    }
+  };
+
+  const startCustomGame = () => {
+    setShowCustomSettings(false);
+    setDifficulty('custom');
+    startNewPuzzle('normaal', customSettings);
+  };
+
+  const toggleWord = (word) => {
+    if (solved.includes(word.group) && word.group !== null) return;
+    
+    const maxSelection = difficulty === 'ultralastig' ? 6 : (difficulty === 'custom' ? customSettings.wordsPerGroup : 4);
+    
+    const isSelected = selected.find(w => w.word === word.word && w.index === word.index);
+    
+    if (isSelected) {
+      setSelected(selected.filter(w => !(w.word === word.word && w.index === word.index)));
+    } else if (selected.length < maxSelection) {
+      setSelected([...selected, word]);
+    }
+  };
+
+  const checkSelection = () => {
+    const requiredWords = difficulty === 'ultralastig' ? 6 : (difficulty === 'custom' ? customSettings.wordsPerGroup : 4);
+    
+    if (selected.length !== requiredWords) return;
+    
+    const groups = selected.map(w => w.group);
+    const firstGroup = groups[0];
+    
+    if (firstGroup && groups.every(g => g === firstGroup)) {
+      // Correct!
+      setSolved([...solved, firstGroup]);
+      setSelected([]);
+      
+      // Hot Seat: geef punt en wissel van speler na elke poging
+      if (multiplayerMode === 'hotseat') {
+        const updatedPlayers = [...hotSeatPlayers];
+        updatedPlayers[currentPlayer].score += 1;
+        setHotSeatPlayers(updatedPlayers);
+        
+        // Stop turn timer
+        setTurnTimerActive(false);
+        
+        // Check of iemand gewonnen heeft
+        if (updatedPlayers[currentPlayer].score >= hotSeatSettings.winningScore) {
+          // Speler heeft gewonnen!
+          setShowSuccess(true);
+          return;
+        }
+        
+        const totalGroups = 4;
+        if (solved.length === totalGroups - 1) {
+          // Puzzel voltooid, start nieuwe puzzel
+          setTimeout(() => {
+            const nextPlayer = (currentPlayer + 1) % hotSeatPlayers.length;
+            setCurrentPlayer(nextPlayer);
+            startNewPuzzle('normaal');
+          }, 1500);
+        } else {
+          // Wissel van speler
+          setTimeout(() => {
+            const nextPlayer = (currentPlayer + 1) % hotSeatPlayers.length;
+            setCurrentPlayer(nextPlayer);
+            // Start turn timer voor volgende speler
+            if (hotSeatSettings.turnTimeLimit > 0) {
+              setTurnTimeLeft(hotSeatSettings.turnTimeLimit);
+              setTurnTimerActive(true);
+            }
+          }, 1000);
+        }
+        return;
+      }
+      
+      if (difficulty === 'survival') {
+        setSurvivalScore(survivalScore + 1);
+        setLives(Math.min(lives + 1, 5));
+      }
+      
+      const totalGroups = difficulty === 'ultralastig' ? 6 : (difficulty === 'custom' ? customSettings.groups : 4);
+      if (solved.length === totalGroups - 1) {
+        setShowSuccess(true);
+        setTimerActive(false);
+        
+        if (multiplayerMode === 'timetrial' && startTime) {
+          setEndTime(Date.now());
+        }
+        
+        if (difficulty === 'survival') {
+          setTimeout(() => {
+            startNewPuzzle('normaal');
+          }, 2000);
+        }
+      }
+    } else {
+      // Fout!
+      
+      // Hot Seat: wissel van speler na foute poging
+      if (multiplayerMode === 'hotseat') {
+        // Stop turn timer
+        setTurnTimerActive(false);
+        
+        setTimeout(() => {
+          setSelected([]);
+          const nextPlayer = (currentPlayer + 1) % hotSeatPlayers.length;
+          setCurrentPlayer(nextPlayer);
+          // Start turn timer voor volgende speler
+          if (hotSeatSettings.turnTimeLimit > 0) {
+            setTurnTimeLeft(hotSeatSettings.turnTimeLimit);
+            setTurnTimerActive(true);
+          }
+        }, 800);
+        return;
+      }
+      
+      if (difficulty === 'survival') {
+        const newLives = lives - 1;
+        setLives(newLives);
+        
+        if (newLives <= 0) {
+          if (survivalScore > highScore) {
+            setHighScore(survivalScore);
+          }
+          setGameOver(true);
+          setTimerActive(false);
+        }
+      }
+      
+      setTimeout(() => setSelected([]), 600);
+    }
+  };
+
+  const resetSelection = () => {
+    setSelected([]);
+  };
+
+  const useHint = () => {
+    // Hints zijn uitgeschakeld in survival mode
+    if (difficulty === 'survival') return;
+    
+    if (hintsUsed >= 2 || !currentPuzzle) return;
+    
+    const unsolvedGroups = currentPuzzle.groups.filter(g => !solved.includes(g.name));
+    if (unsolvedGroups.length === 0) return;
+    
+    const randomGroup = unsolvedGroups[Math.floor(Math.random() * unsolvedGroups.length)];
+    const hintWord = words.find(w => w.group === randomGroup.name && !selected.find(s => s.word === w.word));
+    
+    if (hintWord) {
+      setSelected([hintWord]);
+      setHintsUsed(hintsUsed + 1);
+    }
+  };
+
+  const handleGiveUp = () => {
+    // In survival mode: behandel opgeven als game over
+    if (difficulty === 'survival') {
+      if (survivalScore > highScore) {
+        setHighScore(survivalScore);
+      }
+      setGameOver(true);
+      setTimerActive(false);
+    } else {
+      setShowGiveUp(true);
+      setTimerActive(false);
+    }
+  };
+
+  useEffect(() => {
+    const requiredWords = difficulty === 'ultralastig' ? 6 : (difficulty === 'custom' ? customSettings.wordsPerGroup : 4);
+    if (selected.length === requiredWords) {
+      checkSelection();
+    }
+  }, [selected]);
+
+  // Turn timer effect voor Hot Seat
+  useEffect(() => {
+    if (turnTimerActive && turnTimeLeft > 0 && multiplayerMode === 'hotseat') {
+      const timer = setTimeout(() => {
+        setTurnTimeLeft(turnTimeLeft - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else if (turnTimerActive && turnTimeLeft === 0 && multiplayerMode === 'hotseat') {
+      // Tijd is op! Wissel van speler
+      setTurnTimerActive(false);
+      setSelected([]);
+      const nextPlayer = (currentPlayer + 1) % hotSeatPlayers.length;
+      setCurrentPlayer(nextPlayer);
+      
+      // Start timer voor volgende speler
+      if (hotSeatSettings.turnTimeLimit > 0) {
+        setTurnTimeLeft(hotSeatSettings.turnTimeLimit);
+        setTurnTimerActive(true);
+      }
+    }
+  }, [turnTimerActive, turnTimeLeft, multiplayerMode, currentPlayer, hotSeatPlayers.length, hotSeatSettings.turnTimeLimit]);
+
+  // Timer effect voor timetrial
+  useEffect(() => {
+    if (multiplayerMode === 'timetrial' && startTime && !endTime && solved.length < 4) {
+      const interval = setInterval(() => {
+        // Force re-render om timer bij te werken
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [multiplayerMode, startTime, endTime, solved]);
+
+  // Timer effect
+  useEffect(() => {
+    if (timerActive && timeLeft > 0) {
+      const timer = setTimeout(() => {
+        setTimeLeft(timeLeft - 1);
+      }, 1000);
+      return () => clearTimeout(timer);
+    } else if (timerActive && timeLeft === 0) {
+      setTimerActive(false);
+      alert('Tijd is op! Probeer het opnieuw.');
+      setDifficulty(null);
+    }
+  }, [timerActive, timeLeft]);
+
+  if (!difficulty) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center p-4 relative overflow-hidden">
+        <BackgroundPattern difficulty="default" />
+        <div className="text-center relative z-10">
+          <h1 className="text-5xl font-light mb-3 text-gray-900 tracking-tight drop-shadow-sm">The Connection</h1>
+          <p className="text-gray-700 mb-10 text-lg">Vind de verbanden tussen woorden</p>
+          
+          <div className="space-y-4 max-w-md">
+            <button
+              onClick={() => handleDifficultySelect('dubbelzinnig')}
+              className="w-full py-5 px-8 bg-gradient-to-r from-rose-200 via-orange-200 to-amber-200 rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-rose-400"
+            >
+              <div className="font-semibold text-gray-800 text-lg">🧩 Dubbelzinnig</div>
+              <div className="text-sm text-gray-600 mt-1">Woorden passen in meerdere categorieën!</div>
+              <div className="text-xs text-gray-500 mt-1">Mega uitdagend - denk goed na welke combinatie klopt</div>
+            </button>
+            
+            <button
+              onClick={() => handleDifficultySelect('ultralastig')}
+              className="w-full py-5 px-8 bg-gradient-to-r from-purple-200 via-red-200 to-pink-200 rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-purple-400"
+            >
+              <div className="font-semibold text-gray-800 text-lg">🔥 Ultra Lastig</div>
+              <div className="text-sm text-gray-600 mt-1">6 groepen × 6 woorden + 24 afleidingen = 60 tegels!</div>
+              <div className="text-xs text-gray-500 mt-1">Moeilijke verbanden, kennis vereist, maar wel te doen</div>
+            </button>
+            
+            <button
+              onClick={() => handleDifficultySelect('makkelijk')}
+              className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-blue-200"
+            >
+              <div className="font-semibold text-gray-800 text-lg">Makkelijk</div>
+              <div className="text-sm text-gray-600 mt-1">Duidelijke categorieën</div>
+            </button>
+            
+            <button
+              onClick={() => handleDifficultySelect('normaal')}
+              className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-indigo-200"
+            >
+              <div className="font-semibold text-gray-800 text-lg">Normaal</div>
+              <div className="text-sm text-gray-600 mt-1">Woorden met meerdere betekenissen</div>
+            </button>
+            
+            <button
+              onClick={() => handleDifficultySelect('uitdagend')}
+              className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-purple-200"
+            >
+              <div className="font-semibold text-gray-800 text-lg">Uitdagend</div>
+              <div className="text-sm text-gray-600 mt-1">Abstracte verbanden</div>
+            </button>
+            
+            <button
+              onClick={() => handleDifficultySelect('custom')}
+              className="w-full py-5 px-8 bg-gradient-to-r from-pink-100 to-orange-100 rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-pink-200"
+            >
+              <div className="font-semibold text-gray-800 text-lg">✨ Creatief</div>
+              <div className="text-sm text-gray-600 mt-1">Maak je eigen puzzel</div>
+            </button>
+            
+            <button
+              onClick={() => handleDifficultySelect('survival')}
+              className="w-full py-5 px-8 bg-gradient-to-r from-green-200 via-teal-200 to-cyan-200 rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-green-400"
+            >
+              <div className="font-semibold text-gray-800 text-lg">💚 Survival</div>
+              <div className="text-sm text-gray-600 mt-1">Normale moeilijkheid met 5 levens - hoeveel puzzels red je? Per opgelost verband krijg je 1 leven terug (max 5)</div>
+            </button>
+            
+            <button
+              onClick={() => handleDifficultySelect('multiplayer')}
+              className="w-full py-5 px-8 bg-gradient-to-r from-violet-200 via-purple-200 to-fuchsia-200 rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-violet-400"
+            >
+              <div className="font-semibold text-gray-800 text-lg">👥 Multiplayer</div>
+              <div className="text-sm text-gray-600 mt-1">Speel samen met vrienden</div>
+              <div className="text-xs text-gray-500 mt-1">Hot Seat of Challenge Mode</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (showMultiplayerMenu) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-fuchsia-50 flex items-center justify-center p-4 relative overflow-hidden">
+        <BackgroundPattern difficulty="multiplayer" />
+        <div className="text-center relative z-10">
+          <h1 className="text-5xl font-light mb-3 text-gray-900 tracking-tight drop-shadow-sm">👥 Multiplayer</h1>
+          <p className="text-gray-700 mb-10 text-lg">Kies een multiplayer modus</p>
+          
+          <div className="space-y-4 max-w-2xl">
+            <button
+              onClick={() => {
+                setShowHotSeatSettings(true);
+                setShowMultiplayerMenu(false);
+              }}
+              className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-violet-200"
+            >
+              <div className="font-semibold text-gray-800 text-lg">🔄 Hot Seat</div>
+              <div className="text-sm text-gray-600 mt-1">Speel om de beurt op hetzelfde apparaat</div>
+              <div className="text-xs text-gray-500 mt-1">2 spelers • Score wordt bijgehouden • Winnaar aan het einde</div>
+            </button>
+            
+            <button
+              onClick={() => {
+                const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+                setChallengeCode(code);
+                setMultiplayerMode('challenge');
+                setShowMultiplayerMenu(false);
+                setDifficulty('normaal');
+                startNewPuzzle('normaal', null, code);
+              }}
+              className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-purple-200"
+            >
+              <div className="font-semibold text-gray-800 text-lg">🎯 Challenge Mode</div>
+              <div className="text-sm text-gray-600 mt-1">Genereer een vaste puzzel met een code</div>
+              <div className="text-xs text-gray-500 mt-1">Deel de code • Vrienden kunnen dezelfde puzzel oplossen • Vergelijk scores</div>
+            </button>
+
+            <div className="pt-4">
+              <input
+                type="text"
+                placeholder="Voer een challenge code in..."
+                className="w-full py-3 px-6 rounded-xl border-2 border-indigo-200 text-center text-lg font-mono uppercase tracking-wider mb-3"
+                maxLength="6"
+                onChange={(e) => {
+                  const code = e.target.value.toUpperCase();
+                  if (code.length === 6) {
+                    setChallengeCode(code);
+                    setMultiplayerMode('challenge');
+                    setShowMultiplayerMenu(false);
+                    setDifficulty('normaal');
+                    startNewPuzzle('normaal', null, code);
+                  }
+                }}
+              />
+              <p className="text-sm text-gray-500">Ontvangen van een vriend? Voer de 6-cijferige code in</p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              setShowMultiplayerMenu(false);
+              setDifficulty(null);
+            }}
+            className="mt-8 py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-gray-200"
+          >
+            Terug
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (showHotSeatSettings) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-fuchsia-50 flex items-center justify-center p-4 relative overflow-hidden">
+        <BackgroundPattern difficulty="multiplayer" />
+        <div className="relative z-10 w-full max-w-2xl">
+          <div className="bg-white rounded-3xl shadow-2xl p-8 border-2 border-violet-200">
+            <h2 className="text-3xl font-light mb-6 text-gray-900 text-center">🔄 Hot Seat Instellingen</h2>
+            
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Aantal spelers: {hotSeatSettings.numberOfPlayers}
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => setHotSeatSettings({...hotSeatSettings, numberOfPlayers: 2})}
+                    className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                      hotSeatSettings.numberOfPlayers === 2
+                        ? 'bg-violet-200 border-2 border-violet-400 shadow-lg'
+                        : 'bg-white border-2 border-gray-200 hover:border-violet-200'
+                    }`}
+                  >
+                    2 Spelers
+                  </button>
+                  <button
+                    onClick={() => setHotSeatSettings({...hotSeatSettings, numberOfPlayers: 3})}
+                    className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                      hotSeatSettings.numberOfPlayers === 3
+                        ? 'bg-violet-200 border-2 border-violet-400 shadow-lg'
+                        : 'bg-white border-2 border-gray-200 hover:border-violet-200'
+                    }`}
+                  >
+                    3 Spelers
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Moeilijkheidsgraad
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => setHotSeatSettings({...hotSeatSettings, difficulty: 'makkelijk'})}
+                    className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                      hotSeatSettings.difficulty === 'makkelijk'
+                        ? 'bg-sky-200 border-2 border-sky-400 shadow-lg'
+                        : 'bg-white border-2 border-gray-200 hover:border-sky-200'
+                    }`}
+                  >
+                    Makkelijk
+                  </button>
+                  <button
+                    onClick={() => setHotSeatSettings({...hotSeatSettings, difficulty: 'normaal'})}
+                    className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                      hotSeatSettings.difficulty === 'normaal'
+                        ? 'bg-indigo-200 border-2 border-indigo-400 shadow-lg'
+                        : 'bg-white border-2 border-gray-200 hover:border-indigo-200'
+                    }`}
+                  >
+                    Normaal
+                  </button>
+                  <button
+                    onClick={() => setHotSeatSettings({...hotSeatSettings, difficulty: 'uitdagend'})}
+                    className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                      hotSeatSettings.difficulty === 'uitdagend'
+                        ? 'bg-purple-200 border-2 border-purple-400 shadow-lg'
+                        : 'bg-white border-2 border-gray-200 hover:border-purple-200'
+                    }`}
+                  >
+                    Uitdagend
+                  </button>
+                  <button
+                    onClick={() => setHotSeatSettings({...hotSeatSettings, difficulty: 'dubbelzinnig'})}
+                    className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                      hotSeatSettings.difficulty === 'dubbelzinnig'
+                        ? 'bg-orange-200 border-2 border-orange-400 shadow-lg'
+                        : 'bg-white border-2 border-gray-200 hover:border-orange-200'
+                    }`}
+                  >
+                    Dubbelzinnig
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Tijd per beurt: {hotSeatSettings.turnTimeLimit === 0 ? 'Onbeperkt' : `${Math.floor(hotSeatSettings.turnTimeLimit / 60)}:${(hotSeatSettings.turnTimeLimit % 60).toString().padStart(2, '0')}`}
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="300"
+                  step="15"
+                  value={hotSeatSettings.turnTimeLimit}
+                  onChange={(e) => setHotSeatSettings({...hotSeatSettings, turnTimeLimit: parseInt(e.target.value)})}
+                  className="w-full h-2 bg-gradient-to-r from-violet-200 to-purple-300 rounded-lg appearance-none cursor-pointer"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>Geen limiet</span>
+                  <span>5 min</span>
+                </div>
+                <p className="text-xs text-gray-600 mt-2">
+                  {hotSeatSettings.turnTimeLimit === 0 
+                    ? 'Spelers hebben onbeperkt de tijd per beurt' 
+                    : `Spelers hebben ${hotSeatSettings.turnTimeLimit} seconden per beurt`}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Winnende score: {hotSeatSettings.winningScore} punten
+                </label>
+                <input
+                  type="range"
+                  min="5"
+                  max="30"
+                  value={hotSeatSettings.winningScore}
+                  onChange={(e) => setHotSeatSettings({...hotSeatSettings, winningScore: parseInt(e.target.value)})}
+                  className="w-full h-2 bg-gradient-to-r from-violet-200 to-purple-300 rounded-lg appearance-none cursor-pointer"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>5</span>
+                  <span>30</span>
+                </div>
+                <p className="text-xs text-gray-600 mt-2">
+                  Eerste speler die {hotSeatSettings.winningScore} punten haalt wint!
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-gradient-to-r from-violet-50 to-purple-50 rounded-xl p-4 mt-6 border-2 border-violet-200">
+              <h3 className="font-semibold text-gray-800 mb-2">📋 Spelregels</h3>
+              <ul className="text-sm text-gray-600 space-y-1">
+                <li>• {hotSeatSettings.numberOfPlayers} spelers wisselen om de beurt</li>
+                <li>• +1 punt voor een correct verband</li>
+                <li>• Bij een fout wissel je van speler</li>
+                <li>• Puzzels worden automatisch ververst</li>
+                {hotSeatSettings.turnTimeLimit > 0 && (
+                  <li className="text-orange-600">• ⏱️ Als de tijd op is, wissel je automatisch!</li>
+                )}
+              </ul>
+            </div>
+
+            <div className="flex gap-4 mt-8">
+              <button
+                onClick={() => setShowHotSeatSettings(false)}
+                className="flex-1 py-4 px-6 bg-gray-200 rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105 border-2 border-gray-300 font-medium"
+              >
+                Terug
+              </button>
+              <button
+                onClick={() => {
+                  setShowHotSeatSettings(false);
+                  setMultiplayerMode('hotseat');
+                  setShowMultiplayerMenu(false);
+                  setDifficulty(hotSeatSettings.difficulty);
+                  setCurrentPlayer(0);
+                  const players = [];
+                  for (let i = 0; i < hotSeatSettings.numberOfPlayers; i++) {
+                    players.push({ name: `Speler ${i + 1}`, score: 0 });
+                  }
+                  setHotSeatPlayers(players);
+                  startNewPuzzle(hotSeatSettings.difficulty);
+                  // Start timer als ingesteld
+                  if (hotSeatSettings.turnTimeLimit > 0) {
+                    setTurnTimeLeft(hotSeatSettings.turnTimeLimit);
+                    setTurnTimerActive(true);
+                  }
+                }}
+                className="flex-1 py-4 px-6 bg-gradient-to-r from-violet-200 to-purple-200 rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-violet-300 font-medium"
+              >
+                Start Spel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (showMultiplayerMenu) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-100 via-indigo-100 to-purple-100 flex items-center justify-center p-4 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-40">
+          <div className="absolute top-20 left-10 w-96 h-96 bg-blue-300 rounded-full mix-blend-multiply filter blur-2xl"></div>
+          <div className="absolute top-40 right-20 w-[500px] h-[500px] bg-indigo-300 rounded-full mix-blend-multiply filter blur-2xl"></div>
+          <div className="absolute -bottom-20 left-1/3 w-96 h-96 bg-purple-300 rounded-full mix-blend-multiply filter blur-2xl"></div>
+        </div>
+        <div className="text-center relative z-10">
+          <h1 className="text-5xl font-light mb-3 text-gray-900 tracking-tight drop-shadow-sm">👥 Multiplayer</h1>
+          <p className="text-gray-700 mb-10 text-lg">Kies een multiplayer modus</p>
+          
+          <div className="space-y-4 max-w-2xl">
+            <button
+              onClick={() => handleDifficultySelect('hotseat')}
+              className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-violet-200"
+            >
+              <div className="font-semibold text-gray-800 text-lg">🔄 Hot Seat</div>
+              <div className="text-sm text-gray-600 mt-1">Speel om de beurt op hetzelfde apparaat</div>
+              <div className="text-xs text-gray-500 mt-1">2-3 spelers • Alle moeilijkheidsgraden • Score wordt bijgehouden</div>
+            </button>
+            
+            <button
+              onClick={() => {
+                const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+                setChallengeCode(code);
+                setMultiplayerMode('challenge');
+                setShowMultiplayerMenu(false);
+                setDifficulty('normaal');
+                startNewPuzzle('normaal', null, code);
+              }}
+              className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-purple-200"
+            >
+              <div className="font-semibold text-gray-800 text-lg">🎯 Challenge Mode</div>
+              <div className="text-sm text-gray-600 mt-1">Genereer een vaste puzzel met een code</div>
+              <div className="text-xs text-gray-500 mt-1">Deel de code • Vrienden kunnen dezelfde puzzel oplossen • Vergelijk scores</div>
+            </button>
+
+            <div className="pt-4">
+              <input
+                type="text"
+                placeholder="Voer een challenge code in..."
+                className="w-full py-3 px-6 rounded-xl border-2 border-indigo-200 text-center text-lg font-mono uppercase tracking-wider mb-3"
+                maxLength="6"
+                onChange={(e) => {
+                  const code = e.target.value.toUpperCase();
+                  if (code.length === 6) {
+                    setChallengeCode(code);
+                    setMultiplayerMode('challenge');
+                    setShowMultiplayerMenu(false);
+                    setDifficulty('normaal');
+                    startNewPuzzle('normaal', null, code);
+                  }
+                }}
+              />
+              <p className="text-sm text-gray-500">Ontvangen van een vriend? Voer de 6-cijferige code in</p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              setShowMultiplayerMenu(false);
+              setDifficulty(null);
+            }}
+            className="mt-8 py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-gray-200"
+          >
+            Terug
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (showCustomSettings) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-pink-50 via-orange-50 to-rose-50 flex items-center justify-center p-4 relative overflow-hidden">
+        <BackgroundPattern difficulty="custom" />
+        <div className="relative z-10 w-full max-w-2xl">
+          <div className="bg-white rounded-3xl shadow-2xl p-8 border-2 border-pink-200">
+            <h2 className="text-3xl font-light mb-6 text-gray-900 text-center">✨ Creatief Modus</h2>
+            
+            <div className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Aantal groepen: {customSettings.groups}
+                </label>
+                <input
+                  type="range"
+                  min="2"
+                  max="6"
+                  value={customSettings.groups}
+                  onChange={(e) => setCustomSettings({...customSettings, groups: parseInt(e.target.value)})}
+                  className="w-full h-2 bg-gradient-to-r from-blue-200 to-indigo-300 rounded-lg appearance-none cursor-pointer"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>2</span>
+                  <span>6</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Woorden per groep: {customSettings.wordsPerGroup}
+                </label>
+                <input
+                  type="range"
+                  min="3"
+                  max="6"
+                  value={customSettings.wordsPerGroup}
+                  onChange={(e) => setCustomSettings({...customSettings, wordsPerGroup: parseInt(e.target.value)})}
+                  className="w-full h-2 bg-gradient-to-r from-blue-200 to-indigo-300 rounded-lg appearance-none cursor-pointer"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>3</span>
+                  <span>6</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Afleidingswoorden: {customSettings.distractors}
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="20"
+                  value={customSettings.distractors}
+                  onChange={(e) => setCustomSettings({...customSettings, distractors: parseInt(e.target.value)})}
+                  className="w-full h-2 bg-gradient-to-r from-blue-200 to-indigo-300 rounded-lg appearance-none cursor-pointer"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>0</span>
+                  <span>20</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Woordlengte
+                </label>
+                <div className="grid grid-cols-3 gap-3">
+                  <button
+                    onClick={() => setCustomSettings({...customSettings, wordLength: 'kort'})}
+                    className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                      customSettings.wordLength === 'kort'
+                        ? 'bg-indigo-200 border-2 border-indigo-400 shadow-lg'
+                        : 'bg-white border-2 border-gray-200 hover:border-indigo-200'
+                    }`}
+                  >
+                    Kort
+                  </button>
+                  <button
+                    onClick={() => setCustomSettings({...customSettings, wordLength: 'gemengd'})}
+                    className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                      customSettings.wordLength === 'gemengd'
+                        ? 'bg-indigo-200 border-2 border-indigo-400 shadow-lg'
+                        : 'bg-white border-2 border-gray-200 hover:border-indigo-200'
+                    }`}
+                  >
+                    Gemengd
+                  </button>
+                  <button
+                    onClick={() => setCustomSettings({...customSettings, wordLength: 'lang'})}
+                    className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                      customSettings.wordLength === 'lang'
+                        ? 'bg-indigo-200 border-2 border-indigo-400 shadow-lg'
+                        : 'bg-white border-2 border-gray-200 hover:border-indigo-200'
+                    }`}
+                  >
+                    Lang
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <label className="text-sm font-medium text-gray-700">
+                    Timer
+                  </label>
+                  <button
+                    onClick={() => setCustomSettings({...customSettings, timerEnabled: !customSettings.timerEnabled})}
+                    className={`px-4 py-2 rounded-lg font-medium transition-all ${
+                      customSettings.timerEnabled
+                        ? 'bg-green-200 border-2 border-green-400'
+                        : 'bg-gray-200 border-2 border-gray-300'
+                    }`}
+                  >
+                    {customSettings.timerEnabled ? 'Aan' : 'Uit'}
+                  </button>
+                </div>
+                {customSettings.timerEnabled && (
+                  <div>
+                    <label className="block text-sm text-gray-600 mb-2">
+                      Tijd in minuten: {customSettings.timer}
+                    </label>
+                    <input
+                      type="range"
+                      min="1"
+                      max="30"
+                      value={customSettings.timer}
+                      onChange={(e) => setCustomSettings({...customSettings, timer: parseInt(e.target.value)})}
+                      className="w-full h-2 bg-gradient-to-r from-blue-200 to-indigo-300 rounded-lg appearance-none cursor-pointer"
+                    />
+                    <div className="flex justify-between text-xs text-gray-500 mt-1">
+                      <span>1 min</span>
+                      <span>30 min</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex gap-4 mt-8">
+              <button
+                onClick={() => {
+                  setShowCustomSettings(false);
+                  setDifficulty(null);
+                }}
+                className="flex-1 py-4 px-6 bg-gray-200 rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105 border-2 border-gray-300 font-medium"
+              >
+                Terug
+              </button>
+              <button
+                onClick={startCustomGame}
+                className="flex-1 py-4 px-6 bg-gradient-to-r from-pink-200 to-orange-200 rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-pink-300 font-medium"
+              >
+                Start Spel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (gameOver) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50 flex items-center justify-center p-4 relative overflow-hidden">
+        <BackgroundPattern difficulty="survival" />
+        <div className="text-center relative z-10">
+          <div className="mb-8">
+            <div className="text-6xl">💔</div>
+          </div>
+          <h2 className="text-4xl font-light mb-4 text-gray-900 drop-shadow-sm">Game Over</h2>
+          <p className="text-gray-700 mb-4 text-lg">Je hebt geen levens meer!</p>
+          
+          <div className="bg-white rounded-2xl shadow-xl p-6 mb-8 border-2 border-green-300 inline-block">
+            <div className="text-5xl font-bold text-green-600 mb-2">{survivalScore}</div>
+            <div className="text-gray-600 mb-4">Verbanden opgelost</div>
+            
+            {highScore > 0 && (
+              <div className="pt-4 border-t-2 border-gray-200">
+                <div className="text-sm text-gray-500 mb-1">High Score</div>
+                <div className="text-3xl font-bold text-amber-500">🏆 {highScore}</div>
+              </div>
+            )}
+          </div>
+          
+          <div className="space-x-4">
+            <button
+              onClick={() => {
+                setGameOver(false);
+                setLives(5);
+                setSurvivalScore(0);
+                startNewPuzzle('normaal');
+              }}
+              className="py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-green-200"
+            >
+              Opnieuw proberen
+            </button>
+            <button
+              onClick={() => {
+                setGameOver(false);
+                setLives(5);
+                setSurvivalScore(0);
+                setDifficulty(null);
+              }}
+              className="py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-indigo-200"
+            >
+              Niveau kiezen
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (showSuccess || showGiveUp) {
+    // Bepaal de winnaar in Hot Seat mode
+    let winner = null;
+    if (multiplayerMode === 'hotseat' && showSuccess) {
+      winner = hotSeatPlayers.reduce((prev, current) => 
+        (prev.score > current.score) ? prev : current
+      );
+    }
+
+    // Bepaal achtergrond op basis van modus
+    let bgClass = "from-blue-50 via-indigo-50 to-purple-50";
+    let currentDifficulty = difficulty;
+    
+    if (multiplayerMode === 'hotseat' || multiplayerMode === 'challenge' || multiplayerMode === 'timetrial') {
+      bgClass = "from-violet-50 via-purple-50 to-fuchsia-50";
+      currentDifficulty = "multiplayer";
+    } else if (difficulty === 'survival') {
+      bgClass = "from-green-50 via-teal-50 to-emerald-50";
+    } else if (difficulty === 'custom') {
+      bgClass = "from-pink-50 via-orange-50 to-rose-50";
+    } else if (difficulty === 'dubbelzinnig') {
+      bgClass = "from-rose-50 via-orange-50 to-amber-50";
+    } else if (difficulty === 'ultralastig') {
+      bgClass = "from-purple-50 via-red-50 to-pink-50";
+    } else if (difficulty === 'makkelijk') {
+      bgClass = "from-sky-50 via-cyan-50 to-blue-50";
+    } else if (difficulty === 'normaal') {
+      bgClass = "from-indigo-50 via-violet-50 to-purple-50";
+    } else if (difficulty === 'uitdagend') {
+      bgClass = "from-purple-50 via-indigo-50 to-violet-50";
+    }
+
+    return (
+      <div className={`min-h-screen bg-gradient-to-br ${bgClass} flex items-center justify-center p-4 relative overflow-hidden`}>
+        <BackgroundPattern difficulty={currentDifficulty} />
+        <div className="text-center relative z-10">
+          <div className="mb-8">
+            {showSuccess ? (
+              multiplayerMode === 'hotseat' ? (
+                <div className="text-6xl">🏆</div>
+              ) : (
+                <Check className="w-20 h-20 text-green-600 mx-auto drop-shadow-lg" />
+              )
+            ) : (
+              <div className="text-6xl">😔</div>
+            )}
+          </div>
+          <h2 className="text-4xl font-light mb-4 text-gray-900 drop-shadow-sm">
+            {showSuccess ? (
+              multiplayerMode === 'hotseat' ? `${winner.name} Wint!` : 'Gefeliciteerd!'
+            ) : 'Opgegeven'}
+          </h2>
+          {multiplayerMode === 'hotseat' && showSuccess && (
+            <div className="mb-6">
+              <div className="inline-block bg-white px-8 py-4 rounded-2xl shadow-xl border-2 border-violet-300">
+                <div className="text-3xl font-bold text-violet-600 mb-2">{winner.name}</div>
+                <div className="text-xl text-gray-700">Eindstand: {winner.score} punten</div>
+              </div>
+              <div className="mt-4 flex gap-4 justify-center">
+                {hotSeatPlayers.map((player, i) => (
+                  <div key={i} className="bg-white px-6 py-3 rounded-xl shadow-lg border-2 border-gray-200">
+                    <div className="text-sm text-gray-600">{player.name}</div>
+                    <div className="text-2xl font-bold text-gray-800">{player.score}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          <p className="text-gray-700 mb-10 text-lg">
+            {showSuccess ? (difficulty === 'survival' ? 'Puzzel voltooid! Volgende puzzel start automatisch...' : multiplayerMode === 'timetrial' && endTime ? `Voltooid in ${Math.floor((endTime - startTime) / 1000)} seconden!` : multiplayerMode === 'hotseat' ? `Gewonnen met ${winner.score} punten!` : 'Je hebt alle verbanden gevonden') : 'Hier zijn de oplossingen'}
+          </p>
+          
+          <div className="space-y-3 mb-8">
+            {currentPuzzle.groups.map((group, i) => (
+              <div key={i} className={`${group.color} py-3 px-6 rounded-xl`}>
+                <div className="font-medium text-gray-800">{group.name}</div>
+                <div className="text-sm text-gray-600">{group.words.join(', ')}</div>
+              </div>
+            ))}
+          </div>
+          
+          {difficulty !== 'survival' && (
+            <div className="space-x-4">
+              <button
+                onClick={() => {
+                  if (multiplayerMode === 'challenge' || multiplayerMode === 'timetrial') {
+                    startNewPuzzle('normaal', null, challengeCode);
+                  } else if (multiplayerMode === 'hotseat') {
+                    // Reset scores en start opnieuw
+                    const players = [];
+                    for (let i = 0; i < hotSeatSettings.numberOfPlayers; i++) {
+                      players.push({ name: `Speler ${i + 1}`, score: 0 });
+                    }
+                    setHotSeatPlayers(players);
+                    setCurrentPlayer(0);
+                    startNewPuzzle(hotSeatSettings.difficulty);
+                    if (hotSeatSettings.turnTimeLimit > 0) {
+                      setTurnTimeLeft(hotSeatSettings.turnTimeLimit);
+                      setTurnTimerActive(true);
+                    }
+                  } else {
+                    startNewPuzzle(difficulty);
+                  }
+                }}
+                className="py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-blue-200"
+              >
+                {multiplayerMode === 'challenge' || multiplayerMode === 'timetrial' ? 'Opnieuw proberen' : multiplayerMode === 'hotseat' ? 'Nieuw spel' : 'Nieuwe puzzel'}
+              </button>
+              <button
+                onClick={() => {
+                  setDifficulty(null);
+                  setMultiplayerMode(null);
+                  setChallengeCode('');
+                  setStartTime(null);
+                  setEndTime(null);
+                  setHotSeatPlayers([
+                    { name: 'Speler 1', score: 0 },
+                    { name: 'Speler 2', score: 0 }
+                  ]);
+                  setCurrentPlayer(0);
+                  setTurnTimerActive(false);
+                  setTurnTimeLeft(0);
+                }}
+                className="py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-indigo-200"
+              >
+                Terug naar menu
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Bepaal achtergrond op basis van modus
+  let bgClass = "from-blue-50 via-indigo-50 to-purple-50";
+  let currentDifficulty = difficulty;
+  
+  if (multiplayerMode === 'hotseat' || multiplayerMode === 'challenge' || multiplayerMode === 'timetrial') {
+    bgClass = "from-violet-50 via-purple-50 to-fuchsia-50";
+    currentDifficulty = "multiplayer";
+  } else if (difficulty === 'survival') {
+    bgClass = "from-green-50 via-teal-50 to-emerald-50";
+  } else if (difficulty === 'custom') {
+    bgClass = "from-pink-50 via-orange-50 to-rose-50";
+  } else if (difficulty === 'dubbelzinnig') {
+    bgClass = "from-rose-50 via-orange-50 to-amber-50";
+  } else if (difficulty === 'ultralastig') {
+    bgClass = "from-purple-50 via-red-50 to-pink-50";
+  } else if (difficulty === 'makkelijk') {
+    bgClass = "from-sky-50 via-cyan-50 to-blue-50";
+  } else if (difficulty === 'normaal') {
+    bgClass = "from-indigo-50 via-violet-50 to-purple-50";
+  } else if (difficulty === 'uitdagend') {
+    bgClass = "from-purple-50 via-indigo-50 to-violet-50";
+  }
+
+  return (
+    <div className={`min-h-screen bg-gradient-to-br ${bgClass} p-4 relative overflow-hidden`}>
+      <BackgroundPattern difficulty={currentDifficulty} />
+      <div className="max-w-4xl mx-auto py-8 relative z-10">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-light mb-2 text-gray-900 drop-shadow-sm">The Connection</h1>
+          
+          {multiplayerMode === 'hotseat' && (
+            <div className="mb-4">
+              <div className="inline-block bg-white px-6 py-3 rounded-xl shadow-lg border-2 border-violet-300 mb-2">
+                <span className="text-xl font-bold text-violet-600">
+                  🎮 {hotSeatPlayers[currentPlayer].name}'s beurt
+                </span>
+                {turnTimerActive && turnTimeLeft > 0 && (
+                  <span className="ml-4 text-2xl font-mono text-orange-600">
+                    ⏱️ {Math.floor(turnTimeLeft / 60)}:{(turnTimeLeft % 60).toString().padStart(2, '0')}
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-4 justify-center">
+                {hotSeatPlayers.map((player, i) => (
+                  <div key={i} className={`px-4 py-2 rounded-lg ${i === currentPlayer ? 'bg-violet-200 border-2 border-violet-400' : 'bg-white border-2 border-gray-200'}`}>
+                    <div className="text-sm text-gray-600">{player.name}</div>
+                    <div className="text-lg font-bold text-gray-800">{player.score} / {hotSeatSettings.winningScore}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          
+          {(multiplayerMode === 'challenge' || multiplayerMode === 'timetrial') && challengeCode && (
+            <div className="mb-4">
+              <div className="inline-block bg-white px-6 py-4 rounded-xl shadow-lg border-2 border-purple-300">
+                <div className="text-sm text-gray-600 mb-2">
+                  {multiplayerMode === 'challenge' ? '🎯 Challenge Code' : '⏱️ Time Trial Code'}
+                </div>
+                <div className="text-3xl font-bold font-mono tracking-widest text-purple-600">
+                  {challengeCode}
+                </div>
+                <div className="text-xs text-gray-500 mt-2">Deel deze code met vrienden!</div>
+              </div>
+            </div>
+          )}
+          
+          {multiplayerMode === 'timetrial' && startTime && !endTime && solved.length < 4 && (
+            <div className="mb-4">
+              <div className="inline-block bg-white px-6 py-3 rounded-xl shadow-lg border-2 border-pink-300">
+                <span className="text-2xl font-medium text-pink-600">
+                  ⏱️ {Math.floor((Date.now() - startTime) / 1000)}s
+                </span>
+              </div>
+            </div>
+          )}
+          
+          <p className="text-gray-700">
+            Vind {currentPuzzle?.groups.length || 4} groepen van {difficulty === 'ultralastig' ? 6 : customSettings.wordsPerGroup} woorden
+            {difficulty === 'ultralastig' && <span className="block text-sm mt-1 text-purple-600 font-medium">🔥 Ultra Lastig Modus - 60 tegels!</span>}
+            {difficulty === 'survival' && (
+              <span className="block text-sm mt-2">
+                <span className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl shadow-lg border-2 border-green-300">
+                  <span className="text-2xl">💚</span>
+                  <span className="font-bold text-green-600 text-xl">×{lives}</span>
+                  <span className="text-gray-400 mx-1">|</span>
+                  <span className="text-gray-600">Score: <span className="font-bold text-gray-800">{survivalScore}</span></span>
+                  {highScore > 0 && (
+                    <>
+                      <span className="text-gray-400 mx-1">|</span>
+                      <span className="text-amber-600">🏆 <span className="font-bold">{highScore}</span></span>
+                    </>
+                  )}
+                </span>
+              </span>
+            )}
+          </p>
+          {timerActive && timeLeft > 0 && (
+            <div className="mt-4 inline-block bg-white px-6 py-3 rounded-xl shadow-lg border-2 border-blue-200">
+              <span className="text-2xl font-medium text-gray-800">
+                ⏱️ {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-3 mb-6">
+          {currentPuzzle && currentPuzzle.groups.filter(g => solved.includes(g.name)).map((group, i) => (
+            <div key={i} className={`${group.color} py-3 px-6 rounded-xl text-center transition-all`}>
+              <div className="font-medium text-gray-800">{group.name}</div>
+              <div className="text-sm text-gray-600">{group.words.join(', ')}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className={`grid ${difficulty === 'ultralastig' ? 'grid-cols-6 gap-2' : 'grid-cols-4 gap-3'} mb-6`}>
+          {words.filter(w => !solved.includes(w.group) || w.group === null).map((wordObj, i) => {
+            const isSelected = selected.find(w => w.word === wordObj.word && w.index === wordObj.index);
+            return (
+              <button
+                key={wordObj.index}
+                onClick={() => toggleWord(wordObj)}
+                className={`
+                  ${difficulty === 'ultralastig' ? 'py-4 px-2 text-sm min-h-[80px]' : 'py-4 px-3 text-sm'} 
+                  rounded-xl font-medium transition-all flex items-center justify-center
+                  ${isSelected 
+                    ? 'bg-indigo-300 shadow-xl scale-95 border-2 border-indigo-400' 
+                    : 'bg-white shadow-lg hover:shadow-xl hover:scale-105 border-2 border-blue-200'}
+                  text-gray-800 leading-tight
+                `}
+              >
+                <span className="break-words text-center">{wordObj.word}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex justify-center gap-4">
+          <button
+            onClick={resetSelection}
+            disabled={selected.length === 0}
+            className="flex items-center gap-2 py-3 px-6 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-blue-200"
+          >
+            <RotateCcw className="w-5 h-5" />
+            Reset
+          </button>
+          
+          {difficulty !== 'survival' && (
+            <button
+              onClick={useHint}
+              disabled={hintsUsed >= 2}
+              className="flex items-center gap-2 py-3 px-6 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-indigo-200"
+            >
+              <Lightbulb className="w-5 h-5" />
+              Hint ({2 - hintsUsed})
+            </button>
+          )}
+
+          <button
+            onClick={handleGiveUp}
+            className="flex items-center gap-2 py-3 px-6 bg-red-100 rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-red-300 hover:bg-red-200"
+          >
+            ❌ Opgeven
+          </button>
+        </div>
+
+        <div className="text-center mt-6">
+          <button
+            onClick={() => {
+              setDifficulty(null);
+              setMultiplayerMode(null);
+              setChallengeCode('');
+              setStartTime(null);
+              setEndTime(null);
+              setHotSeatPlayers([
+                { name: 'Speler 1', score: 0 },
+                { name: 'Speler 2', score: 0 }
+              ]);
+              setCurrentPlayer(0);
+            }}
+            className="text-gray-500 hover:text-gray-700 text-sm"
+          >
+            Terug naar hoofdmenu
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ConnectionGame;

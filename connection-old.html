@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="The Connection - Vind de verbanden tussen woorden">
+  <meta name="theme-color" content="#6366f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Connection">
+  <title>The Connection - Offline Denkspel</title>
+  
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Crect width='180' height='180' rx='40' fill='%236366f1'/%3E%3Ctext x='90' y='125' font-size='90' text-anchor='middle'%3E🧩%3C/text%3E%3C/svg%3E">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <style>
+    @keyframes blob {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(20px, -30px) scale(1.1); }
+      50% { transform: translate(-20px, 20px) scale(0.9); }
+      75% { transform: translate(30px, 10px) scale(1.05); }
+    }
+    .animate-blob { animation: blob 15s infinite; }
+    .animation-delay-2000 { animation-delay: 2s; }
+    .animation-delay-4000 { animation-delay: 4s; }
+    .animation-delay-6000 { animation-delay: 6s; }
+
+    .install-banner {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 12px 16px;
+      z-index: 9999;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      display: none;
+    }
+    .install-banner.show { display: block; animation: slideDown 0.3s ease-out; }
+    @keyframes slideDown {
+      from { transform: translateY(-100%); }
+      to { transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Install Banner -->
+  <div id="installBanner" class="install-banner">
+    <div class="flex items-center justify-between max-w-4xl mx-auto">
+      <div class="flex items-center gap-3">
+        <span class="text-2xl">📱</span>
+        <div>
+          <div class="font-semibold">Installeer The Connection</div>
+          <div class="text-xs opacity-90">Speel offline als echte app!</div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="installBtn" class="px-4 py-2 bg-white text-purple-600 rounded-lg font-semibold text-sm hover:bg-gray-100">
+          Installeren
+        </button>
+        <button id="closeBanner" class="px-3 py-2 text-white hover:bg-white/20 rounded-lg">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app"></div>
+
+  <script>
+    // Manifest inline
+    const manifestData = {
+      name: "The Connection",
+      short_name: "Connection",
+      description: "Vind verbanden tussen woorden - Offline denkspel",
+      start_url: window.location.href,
+      scope: window.location.origin,
+      display: "standalone",
+      orientation: "portrait",
+      background_color: "#ffffff",
+      theme_color: "#6366f1",
+      icons: [
+        {
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Crect width='512' height='512' rx='110' fill='%236366f1'/%3E%3Ctext x='256' y='360' font-size='280' text-anchor='middle'%3E🧩%3C/text%3E%3C/svg%3E",
+          sizes: "512x512",
+          type: "image/svg+xml",
+          purpose: "any maskable"
+        }
+      ]
+    };
+
+    const stringManifest = JSON.stringify(manifestData);
+    const blob = new Blob([stringManifest], {type: 'application/json'});
+    const manifestURL = URL.createObjectURL(blob);
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = manifestURL;
+    document.head.appendChild(link);
+
+    // Service Worker voor offline gebruik
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        const CACHE = 'connection-v1.0';
+        self.addEventListener('install', e => {
+          e.waitUntil(
+            caches.open(CACHE).then(cache => {
+              return cache.addAll(['./', 'https://cdn.tailwindcss.com']);
+            })
+          );
+          self.skipWaiting();
+        });
+        self.addEventListener('fetch', e => {
+          e.respondWith(
+            caches.match(e.request).then(r => r || fetch(e.request))
+          );
+        });
+        self.addEventListener('activate', e => {
+          e.waitUntil(clients.claim());
+        });
+      `;
+      
+      const swBlob = new Blob([swCode], {type: 'application/javascript'});
+      const swURL = URL.createObjectURL(swBlob);
+      
+      navigator.serviceWorker.register(swURL).then(() => {
+        console.log('✅ App werkt nu offline!');
+      });
+    }
+
+    // Install prompt handling
+    let installPrompt;
+    const banner = document.getElementById('installBanner');
+    const installBtn = document.getElementById('installBtn');
+    const closeBtn = document.getElementById('closeBanner');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      installPrompt = e;
+      
+      if (!localStorage.getItem('installDismissed')) {
+        setTimeout(() => banner.classList.add('show'), 2000);
+      }
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (installPrompt) {
+        installPrompt.prompt();
+        const result = await installPrompt.userChoice;
+        if (result.outcome === 'accepted') {
+          console.log('✅ App geïnstalleerd!');
+        }
+        banner.classList.remove('show');
+        installPrompt = null;
+      } else {
+        // iOS fallback instructies
+        alert('📱 Installeer deze app:\n\niOS: Tik op Deel-knop ⎙ en kies "Zet op beginscherm"\n\nAndroid: Tik op menu ⋮ en kies "Installeren" of "Toevoegen aan startscherm"');
+      }
+    });
+
+    closeBtn.addEventListener('click', () => {
+      banner.classList.remove('show');
+      localStorage.setItem('installDismissed', Date.now());
+    });
+
+    window.addEventListener('appinstalled', () => {
+      banner.classList.remove('show');
+      console.log('🎉 App succesvol geïnstalleerd!');
+    });
+  </script>
+
+  <!-- VOLLEDIGE GAME CODE HIERONDER -->
+  <script>
+    // Download functie
+    function downloadAsFile() {
+      const htmlContent = document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'connection-game.html';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Voeg download knop toe aan header (wordt later gerenderd in React)
+    window.enableDownload = true;
+  </script>
+
+  <!-- React Game Code -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Simpele iconen als SVG
+    const CheckIcon = () => (
+      <svg className="w-20 h-20 text-green-600 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+      </svg>
+    );
+
+    const RotateIcon = () => (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+    );
+
+    const LightbulbIcon = () => (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+      </svg>
+    );
+
+    // Kleine woordenbank (uitgebreid in je originele versie)
+    const WORD_BANK = {
+      makkelijk: [
+        { name: "Fruit", words: ["Appel", "Peer", "Banaan", "Druif", "Sinaasappel", "Citroen", "Kers", "Pruim", "Aardbei", "Framboos", "Ananas", "Mango", "Kiwi", "Meloen"] },
+        { name: "Kleuren", words: ["Rood", "Blauw", "Groen", "Geel", "Paars", "Oranje", "Roze", "Bruin", "Zwart", "Wit", "Grijs", "Beige"] },
+        { name: "Dieren", words: ["Hond", "Kat", "Paard", "Koe", "Varken", "Schaap", "Konijn", "Eend", "Kip", "Vogel", "Vis"] },
+        { name: "Bloemen", words: ["Roos", "Tulp", "Lelie", "Narcis", "Zonnebloem", "Dahlia", "Orchidee", "Pioen", "Iris", "Viooltje"] },
+        { name: "Meubels", words: ["Tafel", "Stoel", "Bank", "Kast", "Bed", "Lamp", "Bureau", "Ladekast", "Boekenkast", "Kruk"] }
+      ],
+      normaal: [
+        { name: "Muziekinstrumenten", words: ["Piano", "Gitaar", "Viool", "Drum", "Fluit", "Trompet", "Harp", "Saxofoon", "Cello", "Klarinet"] },
+        { name: "Gebouwen", words: ["Huis", "Flat", "Kasteel", "Toren", "Kerk", "Paleis", "Villa", "Boerderij", "Fabriek", "Kantoor"] },
+        { name: "Vormen", words: ["Cirkel", "Vierkant", "Driehoek", "Ster", "Ovaal", "Rechthoek", "Kubus", "Cilinder", "Piramide", "Bol"] },
+        { name: "Weer", words: ["Regen", "Sneeuw", "Wind", "Hagel", "Mist", "Bliksem", "Donder", "Vorst", "IJzel", "Storm"] },
+        { name: "Voertuigen", words: ["Auto", "Trein", "Fiets", "Boot", "Vliegtuig", "Bus", "Motor", "Tram", "Schip", "Helikopter"] }
+      ],
+      uitdagend: [
+        { name: "Kunnen rollen", words: ["Bal", "Wiel", "Steen", "Munt", "Knikker", "Ton", "Ballon", "Ei", "Fles", "Blik"] },
+        { name: "Hebben vleugels", words: ["Vogel", "Vlinder", "Mug", "Bij", "Vlieg", "Libel", "Mot", "Wesp", "Kever", "Sprinkhaan"] },
+        { name: "Zijn rond", words: ["Bal", "Cirkel", "Munt", "Wiel", "Ring", "Hoepel", "Planeet", "Bol", "Kogel", "Knikker"] },
+        { name: "Maken geluid", words: ["Bel", "Fluit", "Trom", "Radio", "Sirene", "Telefoon", "Klok", "Vogel", "Motor", "Wind"] },
+        { name: "Zijn elektrisch", words: ["Lamp", "Radio", "Computer", "Telefoon", "Koelkast", "Wasmachine", "Stofzuiger", "Droger", "Oven", "Magnetron"] }
+      ]
+    };
+
+    const DISTRACTORS = {
+      makkelijk: ["Zon", "Maan", "Ster", "Water", "Vuur", "Berg", "Zee", "Lucht"],
+      normaal: ["Tijd", "Ruimte", "Energie", "Kracht", "Licht", "Schaduw", "Echo", "Wind"],
+      uitdagend: ["Beweging", "Stilstand", "Begin", "Einde", "Cirkel", "Lijn", "Punt", "Vlak"]
+    };
+
+    const COLORS = ["bg-rose-200", "bg-sky-200", "bg-amber-200", "bg-emerald-200"];
+
+    const BackgroundPattern = ({ difficulty }) => {
+      const patterns = {
+        survival: (
+          <div className="absolute inset-0 overflow-hidden">
+            <div className="absolute top-20 left-16 w-[550px] h-[550px] bg-green-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+            <div className="absolute top-48 right-20 w-[600px] h-[600px] bg-teal-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+            <div className="absolute -bottom-16 left-1/3 w-[500px] h-[500px] bg-emerald-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+          </div>
+        ),
+        multiplayer: (
+          <div className="absolute inset-0 overflow-hidden">
+            <div className="absolute top-20 left-20 w-[500px] h-[500px] bg-violet-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+            <div className="absolute top-40 right-16 w-[600px] h-[600px] bg-fuchsia-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+            <div className="absolute -bottom-20 left-1/4 w-[550px] h-[550px] bg-purple-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+          </div>
+        ),
+        default: (
+          <div className="absolute inset-0 overflow-hidden">
+            <div className="absolute top-20 left-10 w-96 h-96 bg-blue-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+            <div className="absolute top-40 right-20 w-[500px] h-[500px] bg-indigo-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+            <div className="absolute -bottom-20 left-1/3 w-96 h-96 bg-purple-300/40 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
+          </div>
+        )
+      };
+      return patterns[difficulty] || patterns.default;
+    };
+
+    function ConnectionGame() {
+      const [difficulty, setDifficulty] = useState(null);
+      const [currentPuzzle, setCurrentPuzzle] = useState(null);
+      const [words, setWords] = useState([]);
+      const [selected, setSelected] = useState([]);
+      const [solved, setSolved] = useState([]);
+      const [hintsUsed, setHintsUsed] = useState(0);
+      const [showSuccess, setShowSuccess] = useState(false);
+      const [showGiveUp, setShowGiveUp] = useState(false);
+      const [lives, setLives] = useState(5);
+      const [survivalScore, setSurvivalScore] = useState(0);
+      const [gameOver, setGameOver] = useState(false);
+      const [highScore, setHighScore] = useState(parseInt(localStorage.getItem('highScore')) || 0);
+      const [multiplayerMode, setMultiplayerMode] = useState(null);
+      const [hotSeatPlayers, setHotSeatPlayers] = useState([]);
+      const [currentPlayer, setCurrentPlayer] = useState(0);
+      const [showHotSeatSettings, setShowHotSeatSettings] = useState(false);
+      const [hotSeatSettings, setHotSeatSettings] = useState({
+        turnTimeLimit: 0,
+        winningScore: 10,
+        numberOfPlayers: 2,
+        difficulty: 'normaal'
+      });
+
+      const getRandomItems = (arr, count) => {
+        const shuffled = [...arr].sort(() => Math.random() - 0.5);
+        return shuffled.slice(0, Math.min(count, arr.length));
+      };
+
+      const generatePuzzle = (level) => {
+        const categories = WORD_BANK[level] || WORD_BANK.normaal;
+        const selectedCategories = getRandomItems(categories, 4);
+        const usedWords = new Set();
+        
+        const groups = selectedCategories.map((category, index) => {
+          const selectedWords = getRandomItems(category.words, 4);
+          selectedWords.forEach(w => usedWords.add(w));
+          return {
+            name: category.name,
+            words: selectedWords,
+            color: COLORS[index % COLORS.length]
+          };
+        });
+        
+        const allDistractors = [...(DISTRACTORS[level] || DISTRACTORS.normaal)];
+        categories.forEach(cat => {
+          if (!selectedCategories.includes(cat)) {
+            allDistractors.push(...cat.words.slice(0, 3));
+          }
+        });
+        
+        const distractors = getRandomItems(
+          allDistractors.filter(w => !usedWords.has(w)), 
+          8
+        );
+        
+        return { groups, distractors };
+      };
+
+      const startNewPuzzle = (level) => {
+        const puzzle = generatePuzzle(level);
+        setCurrentPuzzle(puzzle);
+        
+        const allWords = [];
+        puzzle.groups.forEach(group => {
+          group.words.forEach(word => {
+            allWords.push({ word, group: group.name, color: group.color, index: allWords.length });
+          });
+        });
+        puzzle.distractors.forEach(word => {
+          allWords.push({ word, group: null, color: null, index: allWords.length });
+        });
+        
+        for (let i = allWords.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [allWords[i], allWords[j]] = [allWords[j], allWords[i]];
+        }
+        
+        setWords(allWords);
+        setSelected([]);
+        setSolved([]);
+        setHintsUsed(0);
+        setShowSuccess(false);
+        setShowGiveUp(false);
+        setGameOver(false);
+        
+        if (level !== 'survival' && difficulty !== 'survival' && !multiplayerMode) {
+          setLives(5);
+          setSurvivalScore(0);
+        }
+      };
+
+      const handleDifficultySelect = (level) => {
+        setDifficulty(level);
+        setMultiplayerMode(null);
+        
+        if (level === 'hotseat') {
+          setShowHotSeatSettings(true);
+        } else if (level === 'survival') {
+          setLives(5);
+          setSurvivalScore(0);
+          startNewPuzzle('normaal');
+        } else {
+          startNewPuzzle(level);
+        }
+      };
+
+      const toggleWord = (word) => {
+        if (solved.includes(word.group) && word.group !== null) return;
+        
+        const isSelected = selected.find(w => w.word === word.word && w.index === word.index);
+        
+        if (isSelected) {
+          setSelected(selected.filter(w => !(w.word === word.word && w.index === word.index)));
+        } else if (selected.length < 4) {
+          setSelected([...selected, word]);
+        }
+      };
+
+      const checkSelection = () => {
+        if (selected.length !== 4) return;
+        
+        const groups = selected.map(w => w.group);
+        const firstGroup = groups[0];
+        
+        if (firstGroup && groups.every(g => g === firstGroup)) {
+          setSolved([...solved, firstGroup]);
+          setSelected([]);
+          
+          if (difficulty === 'survival') {
+            setSurvivalScore(survivalScore + 1);
+            setLives(Math.min(lives + 1, 5));
+          }
+          
+          if (multiplayerMode === 'hotseat') {
+            const updatedPlayers = [...hotSeatPlayers];
+            updatedPlayers[currentPlayer].score += 1;
+            setHotSeatPlayers(updatedPlayers);
+            
+            if (updatedPlayers[currentPlayer].score >= hotSeatSettings.winningScore) {
+              setShowSuccess(true);
+              return;
+            }
+            
+            if (solved.length === 3) {
+              setTimeout(() => {
+                const nextPlayer = (currentPlayer + 1) % hotSeatPlayers.length;
+                setCurrentPlayer(nextPlayer);
+                startNewPuzzle(hotSeatSettings.difficulty);
+              }, 1500);
+            } else {
+              setTimeout(() => {
+                const nextPlayer = (currentPlayer + 1) % hotSeatPlayers.length;
+                setCurrentPlayer(nextPlayer);
+              }, 1000);
+            }
+            return;
+          }
+          
+          if (solved.length === 3) {
+            setShowSuccess(true);
+            if (difficulty === 'survival') {
+              setTimeout(() => startNewPuzzle('normaal'), 2000);
+            }
+          }
+        } else {
+          if (difficulty === 'survival') {
+            const newLives = lives - 1;
+            setLives(newLives);
+            if (newLives <= 0) {
+              if (survivalScore > highScore) {
+                setHighScore(survivalScore);
+                localStorage.setItem('highScore', survivalScore);
+              }
+              setGameOver(true);
+            }
+          }
+          
+          if (multiplayerMode === 'hotseat') {
+            setTimeout(() => {
+              setSelected([]);
+              const nextPlayer = (currentPlayer + 1) % hotSeatPlayers.length;
+              setCurrentPlayer(nextPlayer);
+            }, 800);
+            return;
+          }
+          
+          setTimeout(() => setSelected([]), 600);
+        }
+      };
+
+      const useHint = () => {
+        if (hintsUsed >= 2 || !currentPuzzle || difficulty === 'survival') return;
+        
+        const unsolvedGroups = currentPuzzle.groups.filter(g => !solved.includes(g.name));
+        if (unsolvedGroups.length === 0) return;
+        
+        const randomGroup = unsolvedGroups[Math.floor(Math.random() * unsolvedGroups.length)];
+        const hintWord = words.find(w => w.group === randomGroup.name && !selected.find(s => s.word === w.word));
+        
+        if (hintWord) {
+          setSelected([hintWord]);
+          setHintsUsed(hintsUsed + 1);
+        }
+      };
+
+      useEffect(() => {
+        if (selected.length === 4) {
+          checkSelection();
+        }
+      }, [selected]);
+
+      // Download functie
+      const downloadApp = () => {
+        const html = document.documentElement.outerHTML;
+        const blob = new Blob([html], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'the-connection-app.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      };
+
+      if (showHotSeatSettings) {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-violet-50 via-purple-50 to-fuchsia-50 flex items-center justify-center p-4 relative overflow-hidden">
+            <BackgroundPattern difficulty="multiplayer" />
+            <div className="relative z-10 w-full max-w-2xl">
+              <div className="bg-white rounded-3xl shadow-2xl p-8 border-2 border-violet-200">
+                <h2 className="text-3xl font-light mb-6 text-gray-900 text-center">🔄 Hot Seat Instellingen</h2>
+                
+                <div className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-3">
+                      Aantal spelers: {hotSeatSettings.numberOfPlayers}
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      {[2, 3].map(num => (
+                        <button
+                          key={num}
+                          onClick={() => setHotSeatSettings({...hotSeatSettings, numberOfPlayers: num})}
+                          className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                            hotSeatSettings.numberOfPlayers === num
+                              ? 'bg-violet-200 border-2 border-violet-400 shadow-lg'
+                              : 'bg-white border-2 border-gray-200 hover:border-violet-200'
+                          }`}
+                        >
+                          {num} Spelers
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-3">
+                      Moeilijkheidsgraad
+                    </label>
+                    <div className="grid grid-cols-2 gap-3">
+                      {[
+                        { value: 'makkelijk', label: 'Makkelijk', color: 'sky' },
+                        { value: 'normaal', label: 'Normaal', color: 'indigo' },
+                        { value: 'uitdagend', label: 'Uitdagend', color: 'purple' }
+                      ].map(diff => (
+                        <button
+                          key={diff.value}
+                          onClick={() => setHotSeatSettings({...hotSeatSettings, difficulty: diff.value})}
+                          className={`py-3 px-4 rounded-xl font-medium transition-all ${
+                            hotSeatSettings.difficulty === diff.value
+                              ? `bg-${diff.color}-200 border-2 border-${diff.color}-400 shadow-lg`
+                              : 'bg-white border-2 border-gray-200'
+                          }`}
+                        >
+                          {diff.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Winnende score: {hotSeatSettings.winningScore} punten
+                    </label>
+                    <input
+                      type="range"
+                      min="5"
+                      max="30"
+                      value={hotSeatSettings.winningScore}
+                      onChange={(e) => setHotSeatSettings({...hotSeatSettings, winningScore: parseInt(e.target.value)})}
+                      className="w-full h-2 bg-gradient-to-r from-violet-200 to-purple-300 rounded-lg appearance-none cursor-pointer"
+                    />
+                    <div className="flex justify-between text-xs text-gray-500 mt-1">
+                      <span>5</span>
+                      <span>30</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-4 mt-8">
+                  <button
+                    onClick={() => {
+                      setShowHotSeatSettings(false);
+                      setDifficulty(null);
+                    }}
+                    className="flex-1 py-4 px-6 bg-gray-200 rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105 border-2 border-gray-300 font-medium"
+                  >
+                    Terug
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowHotSeatSettings(false);
+                      setMultiplayerMode('hotseat');
+                      setDifficulty(hotSeatSettings.difficulty);
+                      setCurrentPlayer(0);
+                      const players = [];
+                      for (let i = 0; i < hotSeatSettings.numberOfPlayers; i++) {
+                        players.push({ name: `Speler ${i + 1}`, score: 0 });
+                      }
+                      setHotSeatPlayers(players);
+                      startNewPuzzle(hotSeatSettings.difficulty);
+                    }}
+                    className="flex-1 py-4 px-6 bg-gradient-to-r from-violet-200 to-purple-200 rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-violet-300 font-medium"
+                  >
+                    Start Spel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Success/Give Up Screen
+      if (showSuccess || showGiveUp) {
+        let winner = null;
+        if (multiplayerMode === 'hotseat' && showSuccess) {
+          winner = hotSeatPlayers.reduce((prev, current) => 
+            (prev.score > current.score) ? prev : current
+          );
+        }
+
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center p-4 relative overflow-hidden">
+            <BackgroundPattern difficulty={difficulty} />
+            <div className="text-center relative z-10">
+              <div className="mb-8">
+                {showSuccess ? (
+                  multiplayerMode === 'hotseat' ? (
+                    <div className="text-6xl">🏆</div>
+                  ) : (
+                    <CheckIcon />
+                  )
+                ) : (
+                  <div className="text-6xl">😔</div>
+                )}
+              </div>
+              <h2 className="text-4xl font-light mb-4 text-gray-900 drop-shadow-sm">
+                {showSuccess ? (
+                  multiplayerMode === 'hotseat' ? `${winner.name} Wint!` : 'Gefeliciteerd!'
+                ) : 'Opgegeven'}
+              </h2>
+              {multiplayerMode === 'hotseat' && showSuccess && winner && (
+                <div className="mb-6">
+                  <div className="inline-block bg-white px-8 py-4 rounded-2xl shadow-xl border-2 border-violet-300">
+                    <div className="text-3xl font-bold text-violet-600 mb-2">{winner.name}</div>
+                    <div className="text-xl text-gray-700">Eindstand: {winner.score} punten</div>
+                  </div>
+                </div>
+              )}
+              <p className="text-gray-700 mb-10 text-lg">
+                {showSuccess ? (
+                  difficulty === 'survival' ? 'Puzzel voltooid! Volgende puzzel start automatisch...' : 
+                  multiplayerMode === 'hotseat' && winner ? `Gewonnen met ${winner.score} punten!` : 
+                  'Je hebt alle verbanden gevonden'
+                ) : 'Hier zijn de oplossingen'}
+              </p>
+              
+              <div className="space-y-3 mb-8">
+                {currentPuzzle && currentPuzzle.groups.map((group, i) => (
+                  <div key={i} className={`${group.color} py-3 px-6 rounded-xl`}>
+                    <div className="font-medium text-gray-800">{group.name}</div>
+                    <div className="text-sm text-gray-600">{group.words.join(', ')}</div>
+                  </div>
+                ))}
+              </div>
+              
+              {difficulty !== 'survival' && (
+                <div className="space-x-4">
+                  <button
+                    onClick={() => {
+                      if (multiplayerMode === 'hotseat') {
+                        const players = [];
+                        for (let i = 0; i < hotSeatSettings.numberOfPlayers; i++) {
+                          players.push({ name: `Speler ${i + 1}`, score: 0 });
+                        }
+                        setHotSeatPlayers(players);
+                        setCurrentPlayer(0);
+                        startNewPuzzle(hotSeatSettings.difficulty);
+                      } else {
+                        startNewPuzzle(difficulty);
+                      }
+                    }}
+                    className="py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-blue-200"
+                  >
+                    {multiplayerMode === 'hotseat' ? 'Nieuw spel' : 'Nieuwe puzzel'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setDifficulty(null);
+                      setMultiplayerMode(null);
+                      setHotSeatPlayers([
+                        { name: 'Speler 1', score: 0 },
+                        { name: 'Speler 2', score: 0 }
+                      ]);
+                      setCurrentPlayer(0);
+                    }}
+                    className="py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-indigo-200"
+                  >
+                    Terug naar menu
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // Game Over Screen (Survival mode)
+      if (gameOver) {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-green-50 via-teal-50 to-emerald-50 flex items-center justify-center p-4 relative overflow-hidden">
+            <BackgroundPattern difficulty="survival" />
+            <div className="text-center relative z-10">
+              <div className="mb-8">
+                <div className="text-6xl">💔</div>
+              </div>
+              <h2 className="text-4xl font-light mb-4 text-gray-900 drop-shadow-sm">Game Over</h2>
+              <p className="text-gray-700 mb-4 text-lg">Je hebt geen levens meer!</p>
+              
+              <div className="bg-white rounded-2xl shadow-xl p-6 mb-8 border-2 border-green-300 inline-block">
+                <div className="text-5xl font-bold text-green-600 mb-2">{survivalScore}</div>
+                <div className="text-gray-600 mb-4">Verbanden opgelost</div>
+                
+                {highScore > 0 && (
+                  <div className="pt-4 border-t-2 border-gray-200">
+                    <div className="text-sm text-gray-500 mb-1">High Score</div>
+                    <div className="text-3xl font-bold text-amber-500">🏆 {highScore}</div>
+                  </div>
+                )}
+              </div>
+              
+              <div className="space-x-4">
+                <button
+                  onClick={() => {
+                    setGameOver(false);
+                    setLives(5);
+                    setSurvivalScore(0);
+                    startNewPuzzle('normaal');
+                  }}
+                  className="py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-green-200"
+                >
+                  Opnieuw proberen
+                </button>
+                <button
+                  onClick={() => {
+                    setGameOver(false);
+                    setLives(5);
+                    setSurvivalScore(0);
+                    setDifficulty(null);
+                  }}
+                  className="py-3 px-8 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-indigo-200"
+                >
+                  Niveau kiezen
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Difficulty Selection Menu
+      if (!difficulty) {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center p-4 relative overflow-hidden">
+            <BackgroundPattern difficulty="default" />
+            <div className="text-center relative z-10">
+              <h1 className="text-5xl font-light mb-3 text-gray-900 tracking-tight drop-shadow-sm">The Connection</h1>
+              <p className="text-gray-700 mb-10 text-lg">Vind de verbanden tussen woorden</p>
+              
+              <div className="space-y-4 max-w-md">
+                <button
+                  onClick={() => handleDifficultySelect('makkelijk')}
+                  className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-blue-200"
+                >
+                  <div className="font-semibold text-gray-800 text-lg">Makkelijk</div>
+                  <div className="text-sm text-gray-600 mt-1">Duidelijke categorieën</div>
+                </button>
+                
+                <button
+                  onClick={() => handleDifficultySelect('normaal')}
+                  className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-indigo-200"
+                >
+                  <div className="font-semibold text-gray-800 text-lg">Normaal</div>
+                  <div className="text-sm text-gray-600 mt-1">Woorden met meerdere betekenissen</div>
+                </button>
+                
+                <button
+                  onClick={() => handleDifficultySelect('uitdagend')}
+                  className="w-full py-5 px-8 bg-white rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-purple-200"
+                >
+                  <div className="font-semibold text-gray-800 text-lg">Uitdagend</div>
+                  <div className="text-sm text-gray-600 mt-1">Abstracte verbanden</div>
+                </button>
+                
+                <button
+                  onClick={() => handleDifficultySelect('survival')}
+                  className="w-full py-5 px-8 bg-gradient-to-r from-green-200 via-teal-200 to-cyan-200 rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-green-400"
+                >
+                  <div className="font-semibold text-gray-800 text-lg">💚 Survival</div>
+                  <div className="text-sm text-gray-600 mt-1">5 levens - hoeveel puzzels red je?</div>
+                </button>
+                
+                <button
+                  onClick={() => handleDifficultySelect('hotseat')}
+                  className="w-full py-5 px-8 bg-gradient-to-r from-violet-200 via-purple-200 to-fuchsia-200 rounded-2xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 text-left border-2 border-violet-400"
+                >
+                  <div className="font-semibold text-gray-800 text-lg">👥 Multiplayer (Hot Seat)</div>
+                  <div className="text-sm text-gray-600 mt-1">Speel om de beurt op hetzelfde apparaat</div>
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // Main Game View
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 p-4 relative overflow-hidden">
+          <BackgroundPattern difficulty={difficulty} />
+          <div className="max-w-4xl mx-auto py-8 relative z-10">
+            <div className="text-center mb-8">
+              <h1 className="text-3xl font-light mb-2 text-gray-900 drop-shadow-sm">The Connection</h1>
+              
+              {multiplayerMode === 'hotseat' && (
+                <div className="mb-4">
+                  <div className="inline-block bg-white px-6 py-3 rounded-xl shadow-lg border-2 border-violet-300 mb-2">
+                    <span className="text-xl font-bold text-violet-600">
+                      🎮 {hotSeatPlayers[currentPlayer].name}'s beurt
+                    </span>
+                  </div>
+                  <div className="flex gap-4 justify-center">
+                    {hotSeatPlayers.map((player, i) => (
+                      <div key={i} className={`px-4 py-2 rounded-lg ${i === currentPlayer ? 'bg-violet-200 border-2 border-violet-400' : 'bg-white border-2 border-gray-200'}`}>
+                        <div className="text-sm text-gray-600">{player.name}</div>
+                        <div className="text-lg font-bold text-gray-800">{player.score} / {hotSeatSettings.winningScore}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              <p className="text-gray-700">
+                Vind {currentPuzzle?.groups.length || 4} groepen van 4 woorden
+                {difficulty === 'survival' && (
+                  <span className="block text-sm mt-2">
+                    <span className="inline-flex items-center gap-2 bg-white px-4 py-2 rounded-xl shadow-lg border-2 border-green-300">
+                      <span className="text-2xl">💚</span>
+                      <span className="font-bold text-green-600 text-xl">×{lives}</span>
+                      <span className="text-gray-400 mx-1">|</span>
+                      <span className="text-gray-600">Score: <span className="font-bold text-gray-800">{survivalScore}</span></span>
+                      {highScore > 0 && (
+                        <>
+                          <span className="text-gray-400 mx-1">|</span>
+                          <span className="text-amber-600">🏆 <span className="font-bold">{highScore}</span></span>
+                        </>
+                      )}
+                    </span>
+                  </span>
+                )}
+              </p>
+            </div>
+
+            {/* Solved Groups */}
+            <div className="space-y-3 mb-6">
+              {currentPuzzle && currentPuzzle.groups.filter(g => solved.includes(g.name)).map((group, i) => (
+                <div key={i} className={`${group.color} py-3 px-6 rounded-xl text-center transition-all`}>
+                  <div className="font-medium text-gray-800">{group.name}</div>
+                  <div className="text-sm text-gray-600">{group.words.join(', ')}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Word Grid */}
+            <div className="grid grid-cols-4 gap-3 mb-6">
+              {words.filter(w => !solved.includes(w.group) || w.group === null).map((wordObj, i) => {
+                const isSelected = selected.find(w => w.word === wordObj.word && w.index === wordObj.index);
+                return (
+                  <button
+                    key={wordObj.index}
+                    onClick={() => toggleWord(wordObj)}
+                    className={`
+                      py-4 px-3 text-sm rounded-xl font-medium transition-all flex items-center justify-center
+                      ${isSelected 
+                        ? 'bg-indigo-300 shadow-xl scale-95 border-2 border-indigo-400' 
+                        : 'bg-white shadow-lg hover:shadow-xl hover:scale-105 border-2 border-blue-200'}
+                      text-gray-800 leading-tight
+                    `}
+                  >
+                    <span className="break-words text-center">{wordObj.word}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex justify-center gap-4">
+              <button
+                onClick={() => setSelected([])}
+                disabled={selected.length === 0}
+                className="flex items-center gap-2 py-3 px-6 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-blue-200"
+              >
+                <RotateIcon />
+                Reset
+              </button>
+              
+              {difficulty !== 'survival' && (
+                <button
+                  onClick={useHint}
+                  disabled={hintsUsed >= 2}
+                  className="flex items-center gap-2 py-3 px-6 bg-white rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed border-2 border-indigo-200"
+                >
+                  <LightbulbIcon />
+                  Hint ({2 - hintsUsed})
+                </button>
+              )}
+
+              <button
+                onClick={() => {
+                  if (difficulty === 'survival') {
+                    if (survivalScore > highScore) {
+                      setHighScore(survivalScore);
+                      localStorage.setItem('highScore', survivalScore);
+                    }
+                    setGameOver(true);
+                  } else {
+                    setShowGiveUp(true);
+                  }
+                }}
+                className="flex items-center gap-2 py-3 px-6 bg-red-100 rounded-xl shadow-xl hover:shadow-2xl transition-all hover:scale-105 border-2 border-red-300 hover:bg-red-200"
+              >
+                ❌ Opgeven
+              </button>
+            </div>
+
+            <div className="text-center mt-6">
+              <button
+                onClick={() => {
+                  setDifficulty(null);
+                  setMultiplayerMode(null);
+                  setHotSeatPlayers([
+                    { name: 'Speler 1', score: 0 },
+                    { name: 'Speler 2', score: 0 }
+                  ]);
+                  setCurrentPlayer(0);
+                }}
+                className="text-gray-500 hover:text-gray-700 text-sm"
+              >
+                Terug naar hoofdmenu
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // Render the app
+    const root = ReactDOM.createRoot(document.getElementById('app'));
+    root.render(<ConnectionGame />);
+  </script>
+</body>
+</html>
